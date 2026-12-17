@@ -101,11 +101,11 @@ body.flying #key2{display:none}
   <div class="row" id="modes"><button class="x" data-m="foot">הליכה</button><button class="x" data-m="mtb">אופניים</button><button class="x" data-m="car">רכב 4×4</button></div>
   <div class="row"><b>מוצא</b><span id="sl" class="x">לא נבחר</span><button id="gps">מיקום נוכחי</button><button id="ps" aria-pressed="false">במפה</button></div>
   <div class="row"><b>יעד</b><span id="dl" class="x">מעגלי, חזרה למוצא</span><button id="clr" hidden>נקה</button><button id="pd" aria-pressed="false">במפה</button></div>
-  <div class="row"><label for="km" class="x">אורך מסלול מעגלי (ק"מ)</label><input id="km" type="number" min="1" max="60" value="10" inputmode="decimal" style="width:90px"></div>
+  <div class="row"><label for="km" class="x">אורך מסלול מעגלי (ק"מ)</label><input id="km" type="number" min="1" max="60" value="20" inputmode="decimal" style="width:90px"></div>
   <div class="row"><label for="dif" class="x">רמת קושי</label><select id="dif"><option value="easy">קל, מעט עליות</option><option value="mid" selected>בינוני</option><option value="hard">קשה</option></select></div>
   <label class="c"><input type="checkbox" id="mil" checked>לעקוף שטחים צבאיים ושטחי אש שמסומנים במפה</label>
   <label class="c"><input type="checkbox" id="abx" checked>לעקוף שטחי A ו-B</label>
-  <label class="c"><input type="checkbox" id="conn">להתיר קטעי כביש קצרים כשאין רצף בשטח</label>
+  <label class="c"><input type="checkbox" id="conn">להעדיף חיבור בקטעי כביש מההתחלה (בלי סימון, הם נוספים רק כשאין ברירה)</label>
 
   <details><summary>GPX ונקודות ציון</summary><div>
    <label>פתיחת קובץ GPX<br><input id="imp" type="file" accept=".gpx,application/gpx+xml,text/xml"></label>
@@ -137,7 +137,7 @@ const say=(t,bad)=>{$('say').textContent=t;$('say').classList.toggle('bad',!!bad
 const kmf=m=>m<1000?Math.round(m)+' מ׳':(m/1000).toFixed(1)+' ק"מ';
 const fc=f=>({type:'FeatureCollection',features:f}), line=(c,p={})=>({type:'Feature',properties:p,geometry:{type:'LineString',coordinates:c}});
 const tick=()=>new Promise(r=>setTimeout(r));
-const S={mode:'foot',start:null,dest:null,dir:null,alts:[],cur:0,wpts:[],pick:null,layer:'v'};
+const S={mode:'car',start:null,dest:null,dir:null,alts:[],cur:0,wpts:[],pick:null,layer:'v'};
 
 /* ---------- storage: saved tiles, data files, routes ---------- */
 const TC='area-tiles',DC='area-data',hasC='caches'in self;
@@ -256,7 +256,7 @@ const mark=(id,ll,cls,t)=>{mk[id]?.remove();delete mk[id];if(ll)mk[id]=new mapli
 const setStart=(ll,label)=>{mark('rs',null);S.start=ll;$('sl').textContent=ll?label||ll[1].toFixed(5)+', '+ll[0].toFixed(5):'לא נבחר';mark('s',ll,'t','מוצא')};
 const setDest=(ll,label)=>{mark('re',null);S.dest=ll;$('dl').textContent=ll?label||ll[1].toFixed(5)+', '+ll[0].toFixed(5):'מעגלי, חזרה למוצא';$('clr').hidden=!ll;mark('d',ll,'t b','יעד')};
 const setMode=m=>{S.mode=m;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m))};
-document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));setMode('foot');
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));setMode('car');
 const size=c=>{document.body.classList.remove('big','small','peek','hide');if(c)document.body.classList.add(c);$('grab').firstElementChild.textContent=c==='hide'||c==='small'?'פתח את הלוח':'הסתר';setTimeout(()=>map.resize())};
 const lvl=()=>['big','peek','small','hide'].find(c=>document.body.classList.contains(c))||'';let gy=null;
 $('grab').addEventListener('pointerdown',e=>{gy=e.clientY;try{$('grab').setPointerCapture(e.pointerId)}catch{}});
@@ -425,7 +425,7 @@ function build(d,o,elev,zones,fen){
  for(const w of d.elements){if(w.type!=='way'||!w.nodes||!w.tags?.highway||!w.geometry)continue;
   let f=wayCost(w.tags,o.mode,o.dif),road=false;
   if(!f){const acc=o.mode==='foot'?w.tags.foot:o.mode==='mtb'?w.tags.bicycle:w.tags.motor_vehicle;
-   if(!o.conn||no(acc)||no(w.tags.access)||(o.mode==='car'?/^(track|path|footway|bridleway|cycleway|steps)$/:/^(steps)$/).test(w.tags.highway))continue;f=8;road=true}
+   if(!o.conn||no(acc)||no(w.tags.access)||(o.mode==='car'?/^(track|path|footway|bridleway|cycleway|steps)$/:/^(steps|trunk|trunk_link)$/).test(w.tags.highway))continue;f=8;road=true}
   const one=o.mode==='car'&&w.tags.oneway==='yes';
   for(let i=1;i<w.nodes.length;i++){const g=w.geometry[i-1],h=w.geometry[i];if(!g||!h)continue;const a=node(w.nodes[i-1],g),b=node(w.nodes[i],h);if(a===b||bad[a]||bad[b]||fen.sec(P[a],P[b]))continue;
    const l=hav(P[a],P[b]);if(cross(P[a],P[b],l))continue;const gr=Math.abs(Z[a]-Z[b])/Math.max(l,30)||0,c=l*f*(1+K[1]*Math.max(0,gr-K[0])),e=E.length;E.push({l,road});
@@ -457,11 +457,10 @@ function finish(G,N,E,zones){
  return{c,cum,z,len:cum.at(-1),road,rl,rep,E,zones:[...new Set(zones.filter(q=>!q.ab&&c.some(p=>inZone(q,p[0],p[1]))).map(q=>q.name))],ab:[...new Set(zones.filter(q=>q.ab&&c.some(p=>inZone(q,p[0],p[1]))).map(q=>q.ab))].sort(),...climb(z)}}
 function climb(z){if(!z)return{up:null,down:null};let up=0,down=0,r=z[0];for(const v of z){if(v-r>=5){up+=v-r;r=v}else if(r-v>=5){down+=r-v;r=v}}return{up,down}}
 
-async function plan(){
+async function local(conn){
  if(!S.start)throw Error('חסרה נקודת מוצא. לחצו "מיקום נוכחי" או בחרו אותה במפה.');
- const o={ab:$('abx').checked,mode:S.mode,dif:$('dif').value,avoid:$('mil').checked,conn:$('conn').checked},km=Math.min(60,Math.max(1,+$('km').value||10));$('km').value=km;
+ const o={ab:$('abx').checked,mode:S.mode,dif:$('dif').value,avoid:$('mil').checked,conn},km=Math.min(60,Math.max(1,+$('km').value||20));$('km').value=km;
  const pts=S.dest?[S.start,S.dest]:[S.start],dist=S.dest?hav(S.start,S.dest):0;
- if(dist>45000)throw Error(`המרחק בין הנקודות הוא ${kmf(dist)}. אפשר לתכנן עד 45 ק"מ בקו אווירי; חלקו את הדרך לשני ימים.`);
  const pad=S.dest?Math.max(2500,dist*.3):Math.max(2000,km*1000*.42),la=pad/111320,lo=la/Math.cos(S.start[1]*rad);
  const bb=[Math.min(...pts.map(p=>p[1]))-la,Math.min(...pts.map(p=>p[0]))-lo,Math.max(...pts.map(p=>p[1]))+la,Math.max(...pts.map(p=>p[0]))+lo];
  job=new AbortController;const sig=job.signal;$('stop').hidden=false;
@@ -474,11 +473,11 @@ async function plan(){
  if(o.ab&&inA.length)throw Error(`המוצא או היעד נמצאים בשטח ${inA.join(' ו-')}. בחרו נקודה אחרת, או בטלו למטה את הסימון "לעקוף שטחי A ו-B" אם הכניסה מותרת לכם.`);
  const inside=d.elements.filter(e=>e.type==='area'&&!e.tags?.ab).map(e=>e.tags?.['name:he']||e.tags?.name||'שטח צבאי');
  const sn=snap(G,pts,S.dest?0:km*400);
- if(!sn){$('road1').hidden=o.conn;throw Error((S.dest?'אין רצף שבילי שטח שמחבר בין שתי הנקודות.':'לא מצאתי מספיק שבילי שטח ליד המוצא.')+' נסו: '+[!o.conn&&'להתיר קטעי כביש קצרים',o.avoid&&zones.some(z=>!z.ab)&&'לבדוק אם שטח צבאי חוסם את הדרך','להזיז את הנקודות או לשנות סוג פעילות'].filter(Boolean).join(', ')+'.')}
+ if(!sn)throw NP((S.dest?'אין רצף שבילי שטח שמחבר בין שתי הנקודות.':'לא מצאתי מספיק שבילי שטח ליד המוצא.')+' נסו: '+[!o.conn&&'להתיר קטעי כביש קצרים',o.avoid&&zones.some(z=>!z.ab)&&'לבדוק אם שטח צבאי חוסם את הדרך','להזיז את הנקודות או לשנות סוג פעילות'].filter(Boolean).join(', ')+'.');
  const out=[],over=(a,b)=>{const s=new Set(a.E);let l=0;for(const e of new Set(b.E))if(s.has(e))l+=G.E[e].l;return l/Math.max(1,b.len)};
  if(S.dest){
   const used=new Set;for(let k=0;k<4&&out.length<3;k++){const p=astar(G,sn[0].n,sn[1].n,used,2);if(!p)break;const r=finish(G,p.N,p.E,zones);p.E.forEach(e=>used.add(e));if(!out.length||(out.every(q=>over(q,r)<.75)&&r.len<out[0].len*2))out.push(r);await tick()}
-  if(!out.length){$('road1').hidden=o.conn;throw Error('אין מעבר חוקי בין הנקודות בכיוון הזה. נסו להזיז אחת מהן.')}
+  if(!out.length)throw NP('אין מעבר חוקי בין הנקודות בכיוון הזה. נסו להזיז אחת מהן.');
  }else{
   const L=km*1000,s=sn[0].n,comp=G.C[s],cand=[],cs=Math.cos(S.start[1]*rad),nodes=[];G.C.forEach((k,i)=>{if(k===comp)nodes.push(i)});
   const near=(x,y)=>{let b=-1,m=Infinity;for(const i of nodes){const q=G.P[i],v=((q[0]-x)*cs)**2+(q[1]-y)**2;if(v<m){m=v;b=i}}return b};
@@ -490,16 +489,70 @@ async function plan(){
     for(let i=1;i<E.length;){if(E[i]===E[i-1]){E.splice(i-1,2);N.splice(i,2);i=Math.max(1,i-1)}else i++} /* cut dead-end spurs */
     if(E.length<3)continue;const r=finish(G,N,E,zones);r.score=Math.abs(r.len-L)/L+1.2*r.rep/r.len+2*r.rl/r.len;cand.push(r)}await tick()}
   cand.sort((a,b)=>a.score-b.score);for(const r of cand)if(out.length<3&&out.every(q=>over(q,r)<.6))out.push(r);
-  if(!out.length)throw Error('לא נמצא מסלול מעגלי מכאן. נסו אורך אחר או נקודת מוצא קרובה לשבילים.')}
+  if(!out.length)throw NP('לא נמצא מסלול מעגלי מכאן. נסו אורך אחר או נקודת מוצא קרובה לשבילים.')}
  for(const r of out){r.gaps=sn.map((x,i)=>({d:x.d,c:[pts[i],G.P[x.n]]}));r.inside=inside;r.fences=r.c.reduce((n,p,i)=>n+(i&&fen.oth(r.c[i-1],p)?1:0),0);r.near=fen.all.some(g=>g.some(q=>Math.abs(q[1]-r.c[0][1])<.6&&r.c.some((p,i)=>i%8===0&&Math.abs(p[1]-q[1])<.006&&Math.abs(p[0]-q[0])<.007)));r.own=!!d.own;r.miss=d.miss;r.mode=o.mode;r.target=S.dest?0:km*1000}
- S.alts=out;show(0,true);
- say(out.length>1?`מצאתי ${out.length} מסלולים. הראשון הוא המתאים ביותר.`:'מצאתי מסלול.')}
+ return out}
+const NP=t=>Object.assign(Error(t),{np:1});
+
+/* ---------- long trips: one network for the whole country ---------- */
+let NET=null;
+async function loadNet(){if(NET)return NET;const j=await dj('net'),acc=v=>{let a=0;return Int32Array.from(v,x=>a+=x)},la=acc(j.la),lo=acc(j.lo),a=acc(j.a),b=Int32Array.from(j.b,(x,i)=>a[i]+x),n=la.length,m=a.length,at=new Int32Array(n+1);
+ for(let i=0;i<m;i++){at[a[i]+1]++;at[b[i]+1]++}for(let i=0;i<n;i++)at[i+1]+=at[i];const pos=at.slice(),ad=new Int32Array(2*m);for(let i=0;i<m;i++){ad[pos[a[i]]++]=i;ad[pos[b[i]]++]=i}
+ delete DT.net;return NET={la,lo,a,b,l:Int32Array.from(j.l),f:Uint8Array.from(j.f),c:Uint8Array.from(j.c),at,ad,n,s:j.s}}
+/* flags: 1 road, 2 military, 4 area A, 8 area B, 16 one way */
+function netPath(N,from,to,o,rf,used){
+ const ban=(o.ab?12:0),D=new Float64Array(N.n).fill(Infinity),pe=new Int32Array(N.n).fill(-1),done=new Uint8Array(N.n),H=[],goal=new Map(to.map(x=>[x.n,x.d])),T=[N.lo[to[0].n]/1e6,N.la[to[0].n]/1e6],cs=Math.cos(T[1]*rad)*111320,h=v=>Math.max(0,.95*Math.hypot((N.lo[v]/1e6-T[0])*cs,(N.la[v]/1e6-T[1])*111000)-9000);
+ const push=(k,v)=>{let i=H.length;H.push([k,v]);while(i){const p=(i-1)>>1;if(H[p][0]<=k)break;H[i]=H[p];i=p}H[i]=[k,v]},pop=()=>{const r=H[0],x=H.pop();if(H.length){let i=0;for(;;){let c=2*i+1;if(c>=H.length)break;if(c+1<H.length&&H[c+1][0]<H[c][0])c++;if(H[c][0]>=x[0])break;H[i]=H[c];i=c}H[i]=x}return r};
+ for(const x of from){D[x.n]=x.d*rf;push(D[x.n]+h(x.n),x.n)}
+ let best=Infinity,end=-1;
+ while(H.length){const[k,v]=pop();if(k>=best)break;if(done[v])continue;done[v]=1;if(goal.has(v)){const t=D[v]+goal.get(v)*rf;if(t<best){best=t;end=v}}
+  for(let q=N.at[v];q<N.at[v+1];q++){const e=N.ad[q],f=N.f[e];if(f&ban||(f&2&&!(f&1)&&o.avoid))continue;const w=N.a[e]===v?N.b[e]:N.a[e];if(f&16&&N.a[e]!==v)continue;
+   const d=D[v]+N.l[e]*N.c[e]/10*(f&1?rf:1)*(used?.has(e)?1.6:1);if(d<D[w]){D[w]=d;pe[w]=e;push(d+h(w),w)}}}
+ if(end<0)return null;const E=[];let v=end;while(pe[v]>=0){const e=pe[v],u=N.a[e]===v?N.b[e]:N.a[e];E.push([e,N.a[e]===u]);v=u}return{E:E.reverse(),s:v,t:end}}
+const netNear=(N,p,o)=>{const cs=Math.cos(p[1]*rad)*111320,L=[];for(let i=0;i<N.n;i++){const y=(N.la[i]/1e6-p[1])*111000;if(y>9000||y<-9000)continue;const d=Math.hypot((N.lo[i]/1e6-p[0])*cs,y);if(d<9000)L.push({n:i,d})}L.sort((a,b)=>a.d-b.d);
+ const ok=x=>{for(let q=N.at[x.n];q<N.at[x.n+1];q++){const f=N.f[N.ad[q]];if(!(o.ab&&f&12)&&!(f&2&&!(f&1)&&o.avoid))return true}return false};return L.filter(ok).slice(0,60)};
+/* heights only along the line, not for the whole rectangle */
+async function lineElev(c){let z=12,K;for(;;z--){K=new Set(c.map(p=>Math.floor(tx(p[0],z))+'/'+Math.floor(ty(p[1],z))));if(K.size<=90||z<9)break}
+ const T={},Q=[...K];await Promise.all(Array.from({length:8},async()=>{for(let k;k=Q.shift();){const[x,y]=k.split('/');T[k]=await loadTile(z,+x,+y)}}));
+ return c.map(p=>{const X=tx(p[0],z)*256,Y=ty(p[1],z)*256,d=T[(X>>8)+'/'+(Y>>8)];if(!d)return NaN;const x=Math.min(254,X&255),y=Math.min(254,Y&255),u=Math.min(1,X-Math.floor(X/256)*256-x),v=Math.min(1,Y-Math.floor(Y/256)*256-y),g=(a,b)=>{const i=(b*256+a)*4;return d[i]*256+d[i+1]+d[i+2]/256-32768};return(g(x,y)*(1-u)+g(x+1,y)*u)*(1-v)+(g(x,y+1)*(1-u)+g(x+1,y+1)*u)*v})}
+/* from the exact point to the network, by whatever trail or road is there */
+async function link(p,q,o,sig){if(hav(p,q)<40)return{c:[p,q],road:[]};try{const la=Math.max(1500,hav(p,q)*.5)/111320,lo=la/Math.cos(p[1]*rad),bb=[Math.min(p[1],q[1])-la,Math.min(p[0],q[0])-lo,Math.max(p[1],q[1])+la,Math.max(p[0],q[0])+lo],d=await trails(bb,true,[p,q],sig),Z=zonesOf(d),G=build(d,{...o,conn:true},()=>0,Z,fencesOf(d)),sn=snap(G,[p,q],0);if(!sn)return null;const r=astar(G,sn[0].n,sn[1].n);if(!r)return null;const f=finish(G,r.N,r.E,[]);return{c:f.c,road:f.road,gap:sn[0].d,far:sn[1].d}}catch(e){if(sig.aborted)throw e;return null}}
+async function longPlan(){
+ job=new AbortController;const sig=job.signal;$('stop').hidden=false;const o={ab:$('abx').checked,mode:S.mode,dif:$('dif').value,avoid:$('mil').checked};
+ say('מסלול ארוך: טוען את רשת דרכי השטח של כל הארץ…');let N;try{N=await loadNet()}catch{throw Error(navigator.onLine?'רשת הדרכים לא נטענה. נסו שוב.':'מסלול ארוך אפשר לתכנן רק כשיש רשת. מסלול ששמרתם ב"המסלולים שלי" ייפתח גם בלי רשת.')}
+ if(sig.aborted)throw Error('עצרתי.');const A=netNear(N,S.start,o),B=netNear(N,S.dest,o);
+ if(!A.length||!B.length)throw Error(`לא מצאתי דרך לרכב עד 9 ק"מ מ${A.length?'היעד':'המוצא'}. בחרו נקודה אחרת.`);
+ say('מחשב מסלול ארוך בשטח…');await tick();const found=[],used=new Set;
+ for(const rf of[6,6,2.5]){const p=netPath(N,A,B,o,rf,rf===6&&found.length?used:null);if(p&&p.E.length){const k=new Set(p.E.map(x=>x[0]));if(found.every(q=>{let l=0,t=0;for(const e of k){t+=N.l[e];if(q.k.has(e))l+=N.l[e]}return l/t<.8}))found.push({...p,k});k.forEach(e=>used.add(e))}await tick();if(sig.aborted)throw Error('עצרתי.')}
+ if(!found.length)throw Error('אין דרך רציפה לרכב בין הנקודות בלי לעבור בשטחים החסומים. נסו להזיז את היעד או לבטל אחד מסימוני העקיפה למטה.');
+ say('מביא את תוואי הדרך והגבהים…');const ids=new Set(found.flatMap(p=>p.E.map(x=>Math.floor(x[0]/N.s)))),Gm={};{const Q=[...ids];await Promise.all(Array.from({length:8},async()=>{for(let k;(k=Q.shift())!==undefined;){Gm[k]=await dj('g/'+k);if(sig.aborted)throw Error('עצרתי.')}}))}
+ const out=[],ll=n=>[N.lo[n]/1e6,N.la[n]/1e6];
+ for(const p of found){const c=[],road=[],ab=new Set;let mil=0,rl=0;const add=(g,isR)=>{if(c.length&&g.length&&hav(c.at(-1),g[0])<1)g=g.slice(1);const at=c.length;c.push(...g);if(isR)road.push(c.slice(Math.max(0,at-1)))};
+  const h=await link(S.start,ll(p.s),o,sig),t=await link(ll(p.t),S.dest,o,sig),gaps=[];
+  if(h){add(h.c);road.push(...h.road);gaps.push({d:h.gap||0,c:[S.start,h.c[0]]})}else gaps.push({d:hav(S.start,ll(p.s)),c:[S.start,ll(p.s)]});
+  for(const[e,fw]of p.E){const g=un(Gm[Math.floor(e/N.s)][e%N.s]).map(q=>[q.lon,q.lat]);if(!fw)g.reverse();const f=N.f[e];add(g,f&1);if(f&2)mil+=N.l[e];if(f&4)ab.add('A');if(f&8)ab.add('B')}
+  if(t){add(t.c);road.push(...t.road);gaps.push({d:t.far||0,c:[S.dest,t.c.at(-1)]})}else gaps.push({d:hav(S.dest,ll(p.t)),c:[S.dest,ll(p.t)]});
+  let z=await lineElev(c);const R=fromPts(c,null,o.mode);if(z.every(Number.isFinite)){const u=R.cum;z=z.map((_,i)=>{let a=0,w=0;for(let j=i;j>=0&&u[i]-u[j]<=90;j--){a+=z[j];w++}for(let j=i+1;j<z.length&&u[j]-u[i]<=90;j++){a+=z[j];w++}return a/w})}else z=null;
+  for(const g of road)for(let i=1;i<g.length;i++)rl+=hav(g[i-1],g[i]);
+  out.push({...R,z,...climb(z),road,rl,ab:[...ab].sort(),mil,gaps,long:true,own:true,E:[]})}
+ return out}
+
+/* picks what is needed by itself: trails only, then short road links, then the country network */
+async function plan(){
+ if(!S.start)throw Error('חסרה נקודת מוצא. לחצו "מיקום נוכחי" או בחרו אותה במפה.');
+ const dist=S.dest?hav(S.start,S.dest):0,want=$('conn').checked,gap=r=>Math.max(...r.gaps.map(g=>g.d));let out,note='';
+ if(dist>(S.mode==='car'?25000:40000)){out=await longPlan();note=' דרכי עפר ככל האפשר, וכביש רק איפה שצריך (בצהוב).'}
+ else{let err;try{out=await local(want)}catch(e){if(!e.np)throw e;err=e}
+  if(!want&&(err||gap(out[0])>300))try{const b=await local(true);if(err){out=b;note=' לא היה רצף בשטח, אז הוספתי קטעי כביש (בצהוב).'}else if(gap(b[0])<gap(out[0])-200){out=[...b.slice(0,2),...out].slice(0,3);note=' הראשון מתחיל קרוב יותר אליכם, עם קטעי כביש (בצהוב).'}}catch(e){if(!e.np)throw e;if(err)err=e}
+  if(!out&&S.dest&&S.mode==='car')try{out=await longPlan();note=' נדרשה עקיפה ארוכה יותר, עם קטעי כביש (בצהוב).'}catch(e){if(/עצרתי/.test(e.message))throw e}
+  if(!out)throw err}
+ S.alts=out;show(0,true);say((out.length>1?`מצאתי ${out.length} מסלולים. הראשון הוא המתאים ביותר.`:'מצאתי מסלול.')+note)}
 
 /* ---------- result ---------- */
 const cur=()=>S.alts[S.cur];
 function show(i,fit){
  S.cur=i;const r=cur();$('res').hidden=false;
- $('alts').innerHTML=S.alts.length>1?S.alts.map((a,k)=>`<button class="x" data-a="${k}" aria-pressed="${k===i}">מסלול ${k+1}: ${kmf(a.len)}</button>`).join(''):'';
+ $('alts').innerHTML=S.alts.length>1?S.alts.map((a,k)=>`<button class="x" data-a="${k}" aria-pressed="${k===i}">מסלול ${k+1}: ${kmf(a.len)}${a.rl>a.len*.02?` (${Math.round(a.rl/a.len*100)}% כביש)`:''}</button>`).join(''):'';
  $('alts').querySelectorAll('button').forEach(b=>b.onclick=()=>show(+b.dataset.a,true));
  const v={foot:4,mtb:11,car:14}[r.mode]||4,h=r.len/1000/v+(r.mode==='car'?0:(r.up||0)/(r.mode==='mtb'?700:600)),mn=Math.max(5,Math.round(h*12)*5);
  $('stats').innerHTML=[[(r.len/1000).toFixed(1),'ק"מ'],[r.up==null?'?':Math.round(r.up),'מ׳ עלייה'],[r.down==null?'?':Math.round(r.down),'מ׳ ירידה'],[Math.floor(mn/60)+':'+String(mn%60).padStart(2,'0'),'שעות, הערכה']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
@@ -507,6 +560,8 @@ function show(i,fit){
  if(r.zones?.length)w.push('המסלול עובר בשטח צבאי: '+r.zones.join(', ')+'. נדרש תיאום.');
  if(r.ab?.length)w.push(`המסלול נכנס לשטח ${r.ab.join(' ו-')}. ודאו שהכניסה מותרת לכם.`);
  if(r.near)w.push('המסלול עובר ליד גדר ההפרדה או הגבול. הוא לא חוצה אותה לפי המפה, אבל ייתכנו דרכי ביטחון סגורות.');
+ if(r.mil>0)w.push(`${kmf(r.mil)} בכבישים שעוברים בתוך שטח צבאי או לידו. אל תרדו מהכביש שם.`);
+ if(r.long){const d=Math.ceil(h/7);w.push(`${d>1?`זה מסלול של כ-${d} ימים. `:''}${r.mode==='car'?'תכננו דלק, מים ולינה, ואל תצאו ברכב יחיד.':'תכננו מים ולינה, ואל תצאו לבד.'} בדקו מראש סגירות, שטחי אש וקרבה לגבולות. הגבהים במסלול ארוך הם בקירוב.`)}
  if(r.miss)w.push('חלק מהאזור לא שמור בטלפון, ולכן ייתכן שחסרים שבילים. תכננו שוב כשיש רשת.');
  if(r.own===false)w.push('הנתונים המקומיים לא נטענו, ולכן שטחי A ו-B לא נבדקו במסלול הזה.');
  if(r.fences)w.push(`המסלול חוצה גדר ב-${r.fences} מקומות. ייתכן שיש שם שער נעול.`);
@@ -514,7 +569,7 @@ function show(i,fit){
  r.gaps?.forEach((g,k)=>{if(g.d>60)w[g.d>300?'unshift':'push'](`${kmf(g.d)} בין ${k?'היעד':'המוצא'} לשביל הקרוב, לא כלול במסלול.`)});
  if(r.target&&Math.abs(r.len-r.target)/r.target>.2)w.push(`לא נמצא מעגל קרוב יותר ל-${r.target/1000} ק"מ.`);
  if(r.rep>r.len*.15)w.push(`${kmf(r.rep)} חוזרים על אותו שביל.`);if(r.up==null)w.push('אין נתוני גובה מלאים למסלול הזה.');
- $('road2').hidden=!(r.gaps?.some(g=>g.d>300)&&!$('conn').checked);
+ $('road2').hidden=true;
  $('warns').innerHTML=w.map(x=>`<li>${esc(x)}</li>`).join('');
  map.getSource('route').setData(fc([line(r.c)]));map.getSource('road').setData(fc((r.road||[]).map(c=>line(c))));
  map.getSource('alts').setData(fc(S.alts.filter((_,k)=>k!==i).map(a=>line(a.c))));map.getSource('snap').setData(fc((r.gaps||[]).filter(g=>g.d>20).map(g=>line(g.c))));
@@ -721,12 +776,12 @@ db('rec','readonly',o=>o.get(1)).then(o=>{if(!o||o.c.length<2)return;const x=she
 
 /* ---------- saving an area for use with no network ---------- */
 const DZ=[7,13],VZ=[5,14];
-function areaTiles(b){const o=[];for(const[k,[z0,z1],m]of[['omt',VZ,0],['dem',DZ,1]])for(let z=z0;z<=z1;z++){const n=2**z-1,x0=Math.floor(tx(b[1],z))-m,x1=Math.floor(tx(b[3],z))+m,y0=Math.floor(ty(b[2],z))-m,y1=Math.floor(ty(b[0],z))+m;for(let x=Math.max(0,x0);x<=Math.min(n,x1);x++)for(let y=Math.max(0,y0);y<=Math.min(n,y1);y++)o.push([k,z,x,y])}return o}
-const areaData=async b=>{const X=await dj('index'),o=['index','zones','ab','barrier'];for(let i=Math.floor((b[0]-.03)/X.step);i<=Math.floor((b[2]+.03)/X.step);i++)for(let j=Math.floor((b[1]-.03)/X.step);j<=Math.floor((b[3]+.03)/X.step);j++){const k=i+'_'+j;if(X.tiles.includes(k))o.push('t'+k);if(X.roads.includes(k))o.push('r'+k)}return o};
+function areaTiles(b){const o=[];if(b.r){for(const[k,[z0,z1]]of[['omt',VZ],['dem',DZ]])for(let z=z0;z<=z1;z++){const K=new Set;for(const p of b.r){const x=Math.floor(tx(p[0],z)),y=Math.floor(ty(p[1],z));for(const i of[-1,0,1])for(const j of[-1,0,1])K.add((x+i)+'/'+(y+j))}for(const t of K){const[x,y]=t.split('/');o.push([k,z,+x,+y])}}return o}for(const[k,[z0,z1],m]of[['omt',VZ,0],['dem',DZ,1]])for(let z=z0;z<=z1;z++){const n=2**z-1,x0=Math.floor(tx(b[1],z))-m,x1=Math.floor(tx(b[3],z))+m,y0=Math.floor(ty(b[2],z))-m,y1=Math.floor(ty(b[0],z))+m;for(let x=Math.max(0,x0);x<=Math.min(n,x1);x++)for(let y=Math.max(0,y0);y<=Math.min(n,y1);y++)o.push([k,z,x,y])}return o}
+const areaData=async b=>{const X=await dj('index'),o=['index','zones','ab','barrier'];if(b.r){const K=new Set(b.r.map(p=>Math.floor(p[1]/X.step)+'_'+Math.floor(p[0]/X.step)));for(const k of K){if(X.tiles.includes(k))o.push('t'+k);if(X.roads.includes(k))o.push('r'+k)}return o}for(let i=Math.floor((b[0]-.03)/X.step);i<=Math.floor((b[2]+.03)/X.step);i++)for(let j=Math.floor((b[1]-.03)/X.step);j<=Math.floor((b[3]+.03)/X.step);j++){const k=i+'_'+j;if(X.tiles.includes(k))o.push('t'+k);if(X.roads.includes(k))o.push('r'+k)}return o};
 const clampB=b=>{const mx=.2,cy=(b[0]+b[2])/2,cx=(b[1]+b[3])/2,hy=Math.min(mx,(b[2]-b[0])/2),hx=Math.min(mx*1.18,(b[3]-b[1])/2);return[cy-hy,cx-hx,cy+hy,cx+hx]};
 const viewB=()=>{const b=map.getBounds();return[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()]};
-const routeB=()=>{const c=cur().c,p=.03;return[Math.min(...c.map(q=>q[1]))-p,Math.min(...c.map(q=>q[0]))-p,Math.max(...c.map(q=>q[1]))+p,Math.max(...c.map(q=>q[0]))+p]};
-const mb=n=>(n/1048576).toFixed(n<1e7?1:0)+' MB',kmB=b=>`${Math.round((b[3]-b[1])*111.32*Math.cos(b[0]*rad))}×${Math.round((b[2]-b[0])*111.32)} ק"מ`;
+const routeB=()=>{const R=cur(),c=R.c,p=.03;if(Math.max(...c.map(q=>q[1]))-Math.min(...c.map(q=>q[1]))>.33||Math.max(...c.map(q=>q[0]))-Math.min(...c.map(q=>q[0]))>.4){const o=[c[0]];let l=0;for(let i=1;i<c.length;i++)if(R.cum[i]-l>500){o.push(c[i]);l=R.cum[i]}o.push(c.at(-1));return{r:o}}return[Math.min(...c.map(q=>q[1]))-p,Math.min(...c.map(q=>q[0]))-p,Math.max(...c.map(q=>q[1]))+p,Math.max(...c.map(q=>q[0]))+p]};
+const mb=n=>(n/1048576).toFixed(n<1e7?1:0)+' MB',kmB=b=>b.r?'לאורך המסלול':`${Math.round((b[3]-b[1])*111.32*Math.cos(b[0]*rad))}×${Math.round((b[2]-b[0])*111.32)} ק"מ`;
 let dl=null;
 async function saveArea(b,name,ui){const ab=dl=new AbortController,T=areaTiles(b),c=await caches.open(TC),D=await areaData(b);let done=0,bytes=0,bad=0;const tot=T.length+D.length,step=()=>ui(++done,tot,bytes);
  await navigator.storage?.persist?.().catch(()=>{});
@@ -738,12 +793,12 @@ async function offline(){const x=sheet('מפות אופליין');if(!hasC||!isS
  const ios=/iP(hone|ad|od)/.test(navigator.userAgent),app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
  if(ios&&!app)x.append(el('p','חשוב: קודם הוסיפו את הנווט למסך הבית (כפתור השיתוף, ואז "הוספה למסך הבית"), פתחו אותו משם, ורק אז שמרו אזור. מה שנשמר בדפדפן לא עובר לאייקון.'));
  x.append(el('p','נשמרים: מפת השטח, קווי הגובה, השבילים, הגדר ושטחי A/B. לא נשמרים: לוויין, תמונות וויקיפדיה.'));
- const pr=el('div'),opts=[['מה שרואים עכשיו במפה',clampB(viewB()),'אזור במפה'],...(S.alts.length?[['סביב המסלול הפתוח',clampB(routeB()),'סביב '+($('dl').textContent.slice(0,30)||'המסלול')]]:[])];
+ const pr=el('div'),opts=[['מה שרואים עכשיו במפה',clampB(viewB()),'אזור במפה'],...(S.alts.length?[['סביב המסלול הפתוח',(b=>b.r?b:clampB(b))(routeB()),'סביב '+($('dl').textContent.slice(0,30)||'המסלול')]]:[])];
  const go=(b,nm)=>{const p=el('progress'),t=el('small','מתחיל…');t.setAttribute('role','status');pr.replaceChildren(p,t,btn('עצור',()=>dl?.abort()));
   saveArea(b,nm+' '+kmB(b),(d,n,by)=>{p.max=n;p.value=d;t.textContent=`${Math.round(d/n*100)}% · ${mb(by)}. אל תסגרו את הנווט.`}).then(a=>{offline().then(()=>say(a.bad?`האזור נשמר, חוץ מ-${a.bad} קטעי מפה שלא ירדו. שמרו שוב כדי להשלים.`:'האזור נשמר וזמין בלי רשת.'))},e=>{pr.replaceChildren(el('p',e.message==='stop'?'ההורדה נעצרה. מה שכבר ירד יישמר, ושמירה חוזרת תמשיך משם.':/quota/i.test(e.name+e.message)?'אין מספיק מקום בטלפון. מחקו אזור שמור או בחרו אזור קטן יותר.':'ההורדה נכשלה. בדקו את החיבור ונסו שוב; ההורדה תמשיך מאיפה שנעצרה.'))}).finally(()=>dl=null)};
  if(dl)x.append(el('p','יש הורדה פעילה.'));else for(const[t,b,nm]of opts)x.append(btn(`${t} · ${kmB(b)}, עד כ-${mb(areaTiles(b).length*52000)}`,()=>go(b,nm),t.startsWith('סביב')?'go':''));
  x.append(pr);let L=[];try{L=(await dbAll('areas')).sort((a,b)=>b.id-a.id)}catch{}
- for(const a of L){const d=el('div',null,'li');d.append(el('b',a.name),el('small',`${mb(a.bytes)} · ${dstr(a.id)}`),rowOf(btn('הצג',()=>{$('sheet').hidden=true;if(S.layer!=='v')setLayer('v');map.fitBounds([[a.b[1],a.b[0]],[a.b[3],a.b[2]]],{padding:20})},'go'),btn('מחק',async e=>{e.target.disabled=true;const keep=new Set(L.filter(o=>o.id!==a.id).flatMap(o=>areaTiles(o.b).map(t=>tkey(...t)))),c=await caches.open(TC);for(const t of areaTiles(a.b)){const k=tkey(...t);if(!keep.has(k))await c.delete(k)}await dbDel('areas',a.id);offline()})));x.append(d)}}
+ for(const a of L){const d=el('div',null,'li');d.append(el('b',a.name),el('small',`${mb(a.bytes)} · ${dstr(a.id)}`),rowOf(btn('הצג',()=>{$('sheet').hidden=true;if(S.layer!=='v')setLayer('v');map.fitBounds(a.b.r?a.b.r.reduce((x,p)=>x.extend(p),new maplibregl.LngLatBounds):[[a.b[1],a.b[0]],[a.b[3],a.b[2]]],{padding:20})},'go'),btn('מחק',async e=>{e.target.disabled=true;const keep=new Set(L.filter(o=>o.id!==a.id).flatMap(o=>areaTiles(o.b).map(t=>tkey(...t)))),c=await caches.open(TC);for(const t of areaTiles(a.b)){const k=tkey(...t);if(!keep.has(k))await c.delete(k)}await dbDel('areas',a.id);offline()})));x.append(d)}}
 $('boff').onclick=offline;
 const net=()=>{if(!navigator.onLine){say('אין רשת. המפה עובדת באזורים ששמרתם.');if(S.layer!=='v')ready.then(()=>setLayer('v'))}};addEventListener('offline',net);addEventListener('online',()=>say('הרשת חזרה.'));if(!navigator.onLine)net();
 
