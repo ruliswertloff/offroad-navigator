@@ -70,7 +70,8 @@ class H(osmium.SimpleHandler):
         t = dict(a.tags)
         if SI.is_town(t): SI.town(t, [[(n.lat, n.lon) for n in o] for o in a.outer_rings()])
         elif not a.from_way() and SI.wants(t):
-            q = [(n.lat, n.lon) for o in a.outer_rings() for n in o]; SI.thing(t, sum(x[0] for x in q) / len(q), sum(x[1] for x in q) / len(q))
+            q = [(n.lat, n.lon) for o in a.outer_rings() for n in o]
+            if q: SI.thing(t, sum(x[0] for x in q) / len(q), sum(x[1] for x in q) / len(q))
         z = {'Area A': 'A', 'Area B': 'B'}.get(t.get('name:en')) if t.get('boundary') == 'administrative' else None
         if z:
             for o in a.outer_rings(): ab.append([z, [flat([(E6(n.lat), E6(n.lon)) for n in x]) for x in [o, *a.inner_rings(o)]]])
