@@ -4,11 +4,12 @@ import osmium
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import search_index as SI
 import stops
+import routes as RT
 SRC, OUT = sys.argv[1], sys.argv[2]
 STEP = 0.1
 TRAIL = {'track','path','footway','bridleway','cycleway','steps','unclassified','service'}
 ROAD = {'residential','living_street','tertiary','secondary','primary','road','trunk','trunk_link','primary_link','secondary_link','tertiary_link'}
-KEEP = ['highway','surface','tracktype','smoothness','access','foot','bicycle','motor_vehicle','motorcar','vehicle','oneway','colour','osmc:symbol','sac_scale','mtb:scale','trail_visibility']
+KEEP = ['highway','surface','tracktype','smoothness','access','foot','bicycle','motor_vehicle','motorcar','vehicle','oneway','colour','osmc:symbol','4wd_only','sac_scale','mtb:scale','trail_visibility']
 MIL = {'danger_area','range','training_area','minefield','base','barracks'}
 PKEEP = ['name','name:he','natural','tourism','historic','amenity','man_made','barrier','access','locked']
 FKEEP = ('barrier','name','name:he','name:en','border_type','military','description')
@@ -45,6 +46,9 @@ class H(osmium.SimpleHandler):
     def way(self, w):
         t = dict(w.tags)
         if not t: return
+        if w.id in RT.of:
+            try: RT.add(w.id, t, [(E6(n.lat), E6(n.lon)) for n in w.nodes])
+            except osmium.InvalidLocationError: pass
         h = t.get('highway'); b = t.get('barrier') in ('fence','wall','border'); want = SI.wants(t) or (h and 'name' in t); stop = stops.kind(t)
         if not (want or stop or h in TRAIL or h in ROAD or b or is_poi(t)): return
         try: pts = [(E6(n.lat), E6(n.lon)) for n in w.nodes]
@@ -56,7 +60,7 @@ class H(osmium.SimpleHandler):
         if h in TRAIL or h in ROAD:
             if h == 'footway' and t.get('footway') in ('sidewalk','crossing'): return
             if h == 'service' and t.get('service') in ('parking_aisle','driveway'): return
-            k = {x: t[x] for x in KEEP if x in t}; s = json.dumps(k, ensure_ascii=False); f = flat(pts)
+            k = {x: t[x] for x in KEEP if x in t}; k.update(RT.extra(w.id, t)); s = json.dumps(k, ensure_ascii=False); f = flat(pts)
             for q in tiles_of(pts):
                 T = (trail if h in TRAIL else road)[q]
                 if s not in T['_i']: T['_i'][s] = len(T['tags']); T['tags'].append(k)
@@ -89,6 +93,7 @@ class H(osmium.SimpleHandler):
         t = dict(r.tags)
         if 'boundary' in t and re.search(r'\bArea [ABC]\b|שטח [ABC]|Oslo|אוסלו|barrier', ' '.join(t.values())): areas.append([r.id, t])
 
+RT.prepare(SRC)
 H().apply_file(SRC, locations=True, idx='flex_mem')
 os.makedirs(OUT, exist_ok=True)
 # the barrier is named in some ways only: unnamed fences joined to it end to end are treated as part of it
@@ -113,9 +118,12 @@ dump('index', {'step': STEP, 'date': ts[:10], 'tiles': keys, 'roads': [k for k i
 rep.update(stops.write(OUT))
 import net
 rep.update(net.write(OUT))
+q, TR = RT.write(OUT, [x for x in SI.nodes if SI.TOWN[x[3]] >= 3]); rep.update(q)
+for x in TR:
+    if x[14]: SI.things.append((x[1], x[9] / 1e5, x[10] / 1e5, 'route:' + x[2], x[4], '', {'t': x[0], 'l': x[5]}))
 for a in sys.argv[3:]:
     if a.startswith('--biz=') and os.path.exists(a[6:]): SI.biz(a[6:])
 rep.update(SI.write(OUT))
 dump('report', {'counts': rep, 'zones': len(zones), 'business_categories': SI.bizcat.most_common(150), 'named_barriers': named.most_common(80), 'area_relations': areas[:40]})
 print(dict(rep), 'zones', len(zones), 'tiles', len(keys))
-if '--check' in sys.argv: assert rep['way track'] > 10000 and len(keys) > 200 and len(sec) > 40 and rep['area A parts'] and rep['area B parts'], 'extract looks incomplete'
+if '--check' in sys.argv: assert rep['way track'] > 10000 and len(keys) > 200 and len(sec) > 40 and rep['area A parts'] and rep['area B parts'] and len(TR) > 500, 'extract looks incomplete'
