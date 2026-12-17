@@ -44,12 +44,13 @@ small{color:var(--soft);font-size:14px}
 #hud{position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;right:80px;background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 14px;font-weight:600;z-index:3}
 #hud.off{background:#a32100;color:#fff}
 #fly{position:fixed;inset:auto 10px calc(44px + env(safe-area-inset-bottom));background:var(--bg);border-radius:14px;padding:10px 12px;z-index:9;display:grid;gap:8px;box-shadow:0 2px 14px #0006}
+#fi{font-size:15px;font-weight:600;text-align:center}#fly button{padding:6px 8px}#fzo,#fzi{font-size:22px;font-weight:800;line-height:1}
 #fly input{width:100%;padding:0;accent-color:var(--route);direction:ltr}
 body.flying #panel,body.flying #tools{display:none}body.flying #map{bottom:0}
 [hidden]{display:none!important}
 .pin{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;border:3px solid #fff;box-shadow:0 1px 5px #0008;background:#0a5797}
 .pin.t{width:auto;height:30px;border-radius:15px;padding:0 10px;font-size:14px;background:#17803a}.pin.t.b{background:#c8125a}.pin.me{width:20px;height:20px;background:#1683ff}.pin.f{width:22px;height:22px;background:var(--route)}.pin.w{width:24px;height:24px;background:#8a5a00;font-size:12px}
-#sheet{position:fixed;inset:auto 8px calc(8px + env(safe-area-inset-bottom));max-height:56dvh;overflow:auto;background:#fff;color:#14212d;border-radius:16px;padding:14px;z-index:8;box-shadow:0 3px 20px #0007}body.flying #sheet{display:none}.pin.sel{width:44px;height:44px;background:none;border:4px solid #c8125a;pointer-events:none}.card{display:grid;gap:6px}.card .cl{position:sticky;top:-6px;float:none;justify-self:end;margin-bottom:-44px;width:44px;height:44px;padding:0!important;font-size:24px;z-index:1}.card b{font-size:18px;min-height:30px;padding-inline-end:54px}.card p{margin:0!important}.card .ex{font-size:14px;max-height:140px;overflow:auto}.card .media{display:flex;overflow-x:auto;gap:6px;scroll-snap-type:x mandatory}.card .media:empty{display:none}.card img{width:100%;height:min(170px,24dvh);object-fit:cover;border-radius:8px;display:block;background:#dde3e6}.card figure{margin:0;flex:0 0 94%;scroll-snap-align:start}.card figure:only-child,.card .media>img{flex:0 0 100%}.card figcaption{font-size:12px;color:#586774}.card a{color:#0a5797}.card button{background:#eef2f5;color:#14212d;border-color:#d5dde3;padding:6px 8px}
+#sheet{position:fixed;inset:auto 8px calc(8px + env(safe-area-inset-bottom));max-height:56dvh;overflow:auto;background:#fff;color:#14212d;border-radius:16px;padding:14px;z-index:8;box-shadow:0 3px 20px #0007}body.flying #sheet,body.flying .maplibregl-ctrl-top-left{display:none}.pin.sel{width:44px;height:44px;background:none;border:4px solid #c8125a;pointer-events:none}.card{display:grid;gap:6px}.card .cl{position:sticky;top:-6px;float:none;justify-self:end;margin-bottom:-44px;width:44px;height:44px;padding:0!important;font-size:24px;z-index:1}.card b{font-size:18px;min-height:30px;padding-inline-end:54px}.card p{margin:0!important}.card .ex{font-size:14px;max-height:140px;overflow:auto}.card .media{display:flex;overflow-x:auto;gap:6px;scroll-snap-type:x mandatory}.card .media:empty{display:none}.card img{width:100%;height:min(170px,24dvh);object-fit:cover;border-radius:8px;display:block;background:#dde3e6}.card figure{margin:0;flex:0 0 94%;scroll-snap-align:start}.card figure:only-child,.card .media>img{flex:0 0 100%}.card figcaption{font-size:12px;color:#586774}.card a{color:#0a5797}.card button{background:#eef2f5;color:#14212d;border-color:#d5dde3;padding:6px 8px}
 .poi{width:30px;height:30px;min-height:0;padding:4px;border-radius:50%;border:2px solid #fff;color:#fff;box-shadow:0 1px 4px #0007}.poi svg{display:block;width:100%;height:100%;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .maplibregl-popup-content{color:#14212d;font:16px/1.4 Assistant,Arial,sans-serif;direction:rtl;padding:14px 16px;border-radius:12px}.maplibregl-popup-content p{margin:2px 0 8px}.maplibregl-popup-content button.go{background:#0a5797;color:#fff}
 #key2{position:fixed;left:54px;top:calc(10px + env(safe-area-inset-top));background:#fffffff0;color:#14212d;border-radius:10px;padding:6px 10px;font-size:13px;z-index:2;max-width:170px}#key2 div{display:flex;gap:8px;align-items:center}#key2 i{width:24px;border-top:4px solid}
@@ -106,7 +107,9 @@ body.flying #key2{display:none}
 <div id="sheet" hidden></div>
 <div id="fly" hidden>
  <input id="fs" type="range" min="0" max="1000" value="0" aria-label="מיקום לאורך המסלול">
- <div class="row"><button id="fp" class="go x">השהה</button><button id="fv">מהירות ×1</button><button id="fo" aria-pressed="false">סיבוב</button><button id="fx">סגור</button></div>
+ <div id="fi" role="status"></div>
+ <div class="row"><button id="fp" class="go x">השהה</button><button id="fv">מהירות ×1</button><button id="fx">סגור</button></div>
+ <div class="row"><button id="fzo" class="x" aria-label="התרחק">−</button><button id="fzi" class="x" aria-label="התקרב">+</button><button id="ft" class="x">זווית</button><button id="fc" class="x" aria-pressed="false">גבהים</button><button id="fo" class="x" aria-pressed="false">סיבוב</button></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-contour@0.2.0/dist/index.min.js"></script>
@@ -173,7 +176,7 @@ tx2('pl3','place',cls('suburb','quarter','neighbourhood','hamlet','isolated_dwel
 tx2('pl2','place',cls('village','town'),{'text-field':NM,'text-font':['b'],'text-size':Z(9,12,15,19),'text-max-width':7},{'text-color':'#7d1431'},9);
 tx2('pl1','place',cls('city'),{'text-field':NM,'text-font':['b'],'text-size':Z(6,13,14,24),'text-max-width':7},{'text-color':'#2a1218'},5);
 const topoSrc={sat:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:devicePixelRatio>1?128:256,maxzoom:18,attribution:'Powered by <a href="https://www.esri.com">Esri</a> | Esri, Maxar, Earthstar Geographics'},dem2:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],tileSize:256,maxzoom:13,encoding:'terrarium'},omt:{type:'vector',url:'https://tiles.openfreemap.org/planet'},con:{type:'vector',tiles:[demSrc.contourProtocolUrl({thresholds:{11:[50,200],12:[20,100],13:[10,50]},elevationKey:'ele',levelKey:'level',contourLayer:'contours'})],minzoom:11,maxzoom:15}};
-V.splice(V.findIndex(y=>y.type==='symbol'),0,{id:'sat',type:'raster',source:'sat',layout:{visibility:'none'}});
+V.splice(V.findIndex(y=>y.type==='symbol'),0,{id:'sat',type:'raster',source:'sat',layout:{visibility:'none'}},...[[0,.8,.6],[1,1.8,.9]].map(([l,w,o])=>({id:'sc'+l,type:'line',source:'con','source-layer':'contours',minzoom:11,filter:['==',['get','level'],l],layout:{visibility:'none'},paint:{'line-color':'#ffe9a8','line-width':w,'line-opacity':o}})));
 return{V,topoSrc}})();
 const icon=(n,c,svg)=>new Promise(r=>{const i=new Image;i.onload=()=>{const k=document.createElement('canvas');k.width=k.height=60;k.getContext('2d').drawImage(i,0,0,60,60);if(!map.hasImage(n))map.addImage(n,k.getContext('2d').getImageData(0,0,60,60),{pixelRatio:n==='dot'?6:2.6});r()};i.onerror=r;
  i.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" fill="${c}" stroke="#fff" stroke-width="5"/><g transform="translate(13.5 13.5) scale(1.38)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${svg}</g></svg>`)});
@@ -207,10 +210,10 @@ const ready=new Promise(r=>map.on('load',()=>{
  L('meas','meas',{'line-color':'#0a5797','line-width':3});L('track','track',{'line-color':'#1683ff','line-width':4});
  r()}));
 let bad=0;const SN={v:'שטח',sat:'לוויין',ihm:'הייקינג',otm:'Topo'},LN={v:'מפת שטח',sat:'תצלום לוויין',ihm:'הייקינג',otm:'OpenTopo'};
-const setLayer=l=>{S.layer=l;bad=0;for(const y of V)map.setLayoutProperty(y.id,'visibility',l==='v'&&y.id!=='sat'||l==='sat'&&(/^(sat|v-bg)$/.test(y.id)||y.type==='symbol'&&!/contt/.test(y.id))?'visible':'none');for(const i of['ihm','otm'])map.setLayoutProperty(i,'visibility',i===l?'visible':'none');$('lay').lastElementChild.textContent=SN[l]};
+const setLayer=l=>{S.layer=l;bad=0;for(const y of V)map.setLayoutProperty(y.id,'visibility',l==='v'&&!/^s/.test(y.id)||l==='sat'&&(/^(sat|v-bg)$/.test(y.id)||S.sc&&/^sc/.test(y.id)||y.type==='symbol'&&(S.sc||!/contt/.test(y.id)))?'visible':'none');for(const i of['ihm','otm'])map.setLayoutProperty(i,'visibility',i===l?'visible':'none');$('lay').lastElementChild.textContent=SN[l]};
 map.on('error',e=>{const n={omt:'ihm',ihm:'otm',sat:'v'}[e.sourceId],own={omt:'v',ihm:'ihm',sat:'sat'}[e.sourceId];if(n&&S.layer===own&&++bad>=(e.tile?4:1)&&map.isStyleLoaded!==undefined)ready.then(()=>{if(S.layer!==own)return;setLayer(n);say('המפה לא נטענה, עברתי ל'+LN[n]+'.')})});
 $('lay').onclick=()=>setLayer({v:'sat',sat:'ihm',ihm:'otm',otm:'v'}[S.layer]);
-const set3=on=>{$('d3').setAttribute('aria-pressed',on);map.setTerrain(on?{source:'dem',exaggeration:1.3}:null)};
+const set3=on=>{$('d3').setAttribute('aria-pressed',on);map.setTerrain(on?{source:'dem',exaggeration:1}:null)};
 $('d3').onclick=()=>{const on=!map.getTerrain();set3(on);map.easeTo({pitch:on?60:0,duration:600})};
 const pin=(cls,t='')=>{const e=document.createElement('div');e.className='pin '+cls;e.textContent=t;return e};
 const mk={};
@@ -468,18 +471,30 @@ $('prof').addEventListener('pointerleave',()=>{prof();mark('f',null)});
 /* ---------- bird's-eye flight ---------- */
 let F=null;
 const avg=(r,d,w)=>{let x=0,y=0;for(let i=-4;i<=4;i++){const p=at(r,Math.min(r.len,Math.max(0,d+i*w/4)));x+=p[0];y+=p[1]}return[x/9,y/9]};
+const fly=()=>{const r=F.r,d=F.d;let t=`ק"מ ${(d/1000).toFixed(1)} מתוך ${(r.len/1000).toFixed(1)}`;
+ if(r.z){const e=x=>{x=Math.min(r.len,Math.max(0,x));let a=0,b=r.cum.length-1;while(b-a>1){const m=(a+b)>>1;r.cum[m]<=x?a=m:b=m}const f=(x-r.cum[a])/(r.cum[b]-r.cum[a]||1);return r.z[a]+(r.z[b]-r.z[a])*f},lo=Math.max(0,d-40),hi=Math.min(r.len,d+40),g=Math.round((e(hi)-e(lo))/(hi-lo||1)*100);t+=` · גובה ${Math.round(e(d))} מ׳ · `+(Math.abs(g)<2?'מישורי':(g>0?'עלייה ':'ירידה ')+Math.abs(g)+'%')}
+ if($('fi').textContent!==t)$('fi').textContent=t};
 function frame(snapTo){const r=F.r,w=Math.min(200,r.len/12),c=avg(r,F.d,w);let want=F.b;
  if(F.orbit)want=F.b;else{const a=avg(r,Math.max(0,F.d-w),w),b=avg(r,Math.min(r.len,F.d+2*w),w);if(hav(a,b)>5)want=bear(a,b);const df=((want-F.b+540)%360)-180;F.b=(F.b+df*(snapTo?1:1-Math.exp(-F.dt*1.3))+360)%360}
- map.jumpTo({center:c,bearing:F.b,pitch:64,zoom:F.z});mk.f?mk.f.setLngLat(at(r,F.d)):mark('f',at(r,F.d),'f');$('fs').value=F.d/r.len*1000}
+ map.jumpTo({center:c,bearing:F.b,pitch:F.p,zoom:F.z});fly();mk.f?mk.f.setLngLat(at(r,F.d)):mark('f',at(r,F.d),'f');$('fs').value=F.d/r.len*1000}
 function loop(t){if(!F)return;F.dt=Math.min(.1,(t-F.t)/1000||0);F.t=t;
- if(F.play){if(F.orbit)F.b=(F.b+F.dt*18)%360;else{F.d+=F.dt*F.v*Math.max(90,F.r.len/110);if(F.d>=F.r.len){F.d=F.r.len;F.play=false;$('fp').textContent='מההתחלה'}}frame()}
+ if(F.play&&!F.hold){if(F.orbit)F.b=(F.b+F.dt*18)%360;else{F.d+=F.dt*F.v*Math.max(90,F.r.len/110)*Math.min(1.5,2**((14.6-F.z)*.8));if(F.d>=F.r.len){F.d=F.r.len;F.play=false;$('fp').textContent='מההתחלה'}}frame()}
  F.raf=requestAnimationFrame(loop)}
-function startFly(){const r=cur();if(!r)return;endLive();F={r,d:0,b:0,z:14.6,v:1,play:true,orbit:false,dt:0,t:performance.now(),was:!!map.getTerrain(),lay:S.layer};setLayer('sat');
- document.body.classList.add('flying');$('fly').hidden=false;$('fp').textContent='השהה';$('fv').textContent='מהירות ×1';$('fo').setAttribute('aria-pressed',false);map.resize();set3(true);frame(true);F.raf=requestAnimationFrame(loop)}
+function startFly(){const r=cur();if(!r)return;endLive();F={r,d:0,b:0,z:14.8,p:62,hold:0,v:1,play:true,orbit:false,dt:0,t:performance.now(),was:!!map.getTerrain(),lay:S.layer};setLayer('sat');
+ document.body.classList.add('flying');$('fly').hidden=false;$('fp').textContent='השהה';$('fv').textContent='מהירות ×1';$('fo').setAttribute('aria-pressed',false);$('ft').textContent='ציפור';$('fc').setAttribute('aria-pressed',!!S.sc);map.resize();set3(true);frame(true);F.raf=requestAnimationFrame(loop)}
 $('flyb').onclick=startFly;window.__fly=()=>F;
 $('fp').onclick=()=>{if(F.d>=F.r.len&&!F.orbit){F.d=0;frame(true);F.play=true}else F.play=!F.play;$('fp').textContent=F.play?'השהה':'המשך'};
 $('fv').onclick=()=>{F.v=F.v===1?2:F.v===2?4:F.v===4?.5:1;$('fv').textContent='מהירות ×'+F.v};
 $('fo').onclick=()=>{F.orbit=!F.orbit;F.play=true;$('fp').textContent='השהה';$('fo').setAttribute('aria-pressed',F.orbit)};
+const fz=d=>{F.hold=0;clearTimeout(F.ht);F.z=Math.min(17.6,Math.max(11.5,F.z+d));frame()};
+$('fzi').onclick=()=>fz(.7);$('fzo').onclick=()=>fz(-.7);
+$('ft').onclick=()=>{const A=[[0,'מעל'],[40,'אלכסון'],[62,'ציפור'],[76,'נמוך']],i=(A.findIndex(x=>Math.abs(x[0]-F.p)<9)+1)%4;F.p=A[i][0];$('ft').textContent=A[i][1];frame()};
+$('fc').onclick=()=>{S.sc=!S.sc;$('fc').setAttribute('aria-pressed',S.sc);setLayer('sat')};
+/* fingers on the map pause the camera; their zoom, tilt and turn are then kept for the rest of the flight */
+{const c=map.getCanvasContainer(),grab=()=>{if(F){F.hold=1;clearTimeout(F.ht)}},free=()=>{if(F&&F.hold){clearTimeout(F.ht);F.ht=setTimeout(()=>{if(!F)return;F.z=Math.min(17.6,map.getZoom());F.p=map.getPitch();F.b=(map.getBearing()+360)%360;F.hold=0},1100)}};
+for(const n of['touchstart','mousedown'])c.addEventListener(n,grab,{capture:true,passive:true});
+c.addEventListener('wheel',()=>{grab();free()},{capture:true,passive:true});
+for(const n of['touchend','touchcancel','mouseup'])addEventListener(n,e=>{if(!e.touches||!e.touches.length)free()},{capture:true,passive:true})}
 $('fs').oninput=()=>{F.d=$('fs').value/1000*F.r.len;frame(true);if(!F.play)$('fp').textContent='המשך'};
 $('fx').onclick=()=>{cancelAnimationFrame(F.raf);const was=F.was,wl=F.lay;F=null;setLayer(wl);document.body.classList.remove('flying');$('fly').hidden=true;mark('f',null);set3(was);map.jumpTo({pitch:was?60:0,bearing:0});show(S.cur,true)};
 
