@@ -107,7 +107,9 @@ dump('zones', zones); dump('ab', ab); dump('barrier', [flat(bar[i][1]) for i in 
 rep['separation barrier ways'] = len(sec); rep['area A parts'] = sum(x[0] == 'A' for x in ab); rep['area B parts'] = sum(x[0] == 'B' for x in ab)
 ts = osmium.io.Reader(SRC).header().get('osmosis_replication_timestamp') or ''
 dump('index', {'step': STEP, 'date': ts[:10], 'tiles': keys, 'roads': [k for k in keys if road[k]['w']]})
+for a in sys.argv[3:]:
+    if a.startswith('--biz=') and os.path.exists(a[6:]): SI.biz(a[6:])
 rep.update(SI.write(OUT))
-dump('report', {'counts': rep, 'zones': len(zones), 'named_barriers': named.most_common(80), 'area_relations': areas[:40]})
+dump('report', {'counts': rep, 'zones': len(zones), 'business_categories': SI.bizcat.most_common(150), 'named_barriers': named.most_common(80), 'area_relations': areas[:40]})
 print(dict(rep), 'zones', len(zones), 'tiles', len(keys))
 if '--check' in sys.argv: assert rep['way track'] > 10000 and len(keys) > 200 and len(sec) > 40 and rep['area A parts'] and rep['area B parts'], 'extract looks incomplete'

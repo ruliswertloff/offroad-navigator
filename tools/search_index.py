@@ -38,6 +38,30 @@ def way(t, pts):
         m = pts[len(pts) // 2]; streets[nm(t)].append((m[0] / 1e6, m[1] / 1e6, len(pts))); return
     if wants(t): thing(t, sum(p[0] for p in pts) / len(pts) / 1e6, sum(p[1] for p in pts) / len(pts) / 1e6)
 
+firms = []; bizrep = collections.Counter(); bizcat = collections.Counter()
+def biz(path):
+    """Businesses from Overture Maps (places theme), one GeoJSON feature per line."""
+    for line in open(path, encoding='utf-8'):
+        line = line.strip('\x1e \n')
+        if not line: continue
+        f = json.loads(line); p = f.get('properties') or {}; bizrep['read'] += 1
+        ad = (p.get('addresses') or [{}])[0] or {}; c = ad.get('country')
+        if c not in ('IL', 'PS', None): continue
+        if (p.get('confidence') or 0) < .45: bizrep['low confidence'] += 1; continue
+        if 'closed' in (p.get('operating_status') or ''): bizrep['closed'] += 1; continue
+        nn = p.get('names') or {}; cm = nn.get('common') or {}
+        if isinstance(cm, list): cm = dict(cm)
+        n = cm.get('he') or nn.get('primary')
+        if not n or len(norm(n)) < 2 or (f.get('geometry') or {}).get('type') != 'Point': continue
+        lo, la = f['geometry']['coordinates'][:2]
+        cat = p.get('basic_category') or (p.get('taxonomy') or {}).get('primary') or ''
+        x = {}
+        if p.get('phones'): x['p'] = p['phones'][0]
+        if p.get('websites'): x['w'] = p['websites'][0][:200]
+        if ad.get('freeform'): x['a'] = ad['freeform'][:80]
+        alt = '|'.join(dict.fromkeys(v for v in [nn.get('primary'), *cm.values()] if v and v != n))
+        firms.append((n, la, lo, 'biz:' + cat, ad.get('locality'), alt, x, c)); bizcat[cat] += 1
+
 def write(OUT):
     grid = collections.defaultdict(list); ng = collections.defaultdict(list)
     for i, (n, a, b, c, d, r) in enumerate(towns):
@@ -75,6 +99,15 @@ def write(OUT):
         if q in seen: continue
         seen.add(q); w = where(la, lo) or city or ''
         E.append([n, E6(la), E6(lo), k, '' if norm(w) == norm(n) else w, alt, x, rank(k)])
+    near = collections.defaultdict(set)
+    for e in E: near[norm(e[0])].add((e[1], e[2]))
+    for n, la, lo, k, city, alt, x, c in firms:
+        w = where(la, lo)
+        if not w and c is None: bizrep['outside'] += 1; continue
+        a, b = E6(la), E6(lo); q = norm(n)
+        if any(abs(a - i) < 1800 and abs(b - j) < 2100 for i, j in near[q]): bizrep['already known'] += 1; continue
+        near[q].add((a, b)); bizrep['added'] += 1
+        E.append([n, a, b, k, w or city or '', alt, x, 1])
     S = {}                                             # (street, town) -> [weight, lat sum, lon sum, numbers]
     disp = {}
     for n, L in streets.items():
@@ -109,4 +142,4 @@ def write(OUT):
         for q, j in Q.items(): put(q, j)
     for k, v in H.items(): D(f'{OUT}/h/{k}.json', v)
     D(OUT + '/search.json', {'n': size, 'cut': cut})
-    return {'search places': len(things), 'search streets': len(S), 'search house numbers': len(houses), 'search files': len(size), 'towns': len(towns)}
+    return {'search places': len(things), 'search streets': len(S), 'search house numbers': len(houses), 'search files': len(size), 'towns': len(towns), **{'businesses ' + k: v for k, v in bizrep.items()}}
