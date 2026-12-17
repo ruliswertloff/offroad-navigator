@@ -3,4 +3,6 @@
 דף אחד (`index.html`) שמתכנן מסלולי שטח, מציג אותם במעוף ציפור ומייצא GPX.
 
 נתוני מפה: © OpenStreetMap contributors, Israel Hiking Map, OpenTopoMap (CC-BY-SA).
-אב-טיפוס: הנווט לא מזהה שטחי A ו-B, וייתכן שלא יחסום גדרות שלא סומנו. יש לבדוק כל מסלול מול מפה רשמית.
+אב-טיפוס: גדר ההפרדה ושטחי A ו-B נחסמים לפי OpenStreetMap בלבד. יש לבדוק כל מסלול מול מפה רשמית.
+
+תיקיית data נבנית אוטומטית פעם בחודש (Actions, map-data) מנתוני OpenStreetMap (ODbL) דרך Geofabrik.
