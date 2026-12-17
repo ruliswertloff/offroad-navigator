@@ -9,11 +9,12 @@ KEEP = ['highway','surface','tracktype','smoothness','access','foot','bicycle','
 MIL = {'danger_area','range','training_area','minefield','base','barracks'}
 PKEEP = ['name','name:he','natural','tourism','historic','amenity','man_made','barrier','access','locked']
 FKEEP = ('barrier','name','name:he','name:en','border_type','military','description')
+SEC = re.compile(r'בי?טחון|הפרדה|separat|security|west bank|الفصل', re.I)   # names used for the separation barrier
 E6 = lambda v: round(v * 1e6)
 new = lambda: {'tags': [], '_i': {}, 'w': []}
 trail = collections.defaultdict(new); road = collections.defaultdict(new)
 fence = collections.defaultdict(list); poi = collections.defaultdict(list)
-zones = []
+zones = []; ab = []; bar = {}
 rep = collections.Counter(); named = collections.Counter(); areas = []
 
 def tile(la, lo): return f'{math.floor(la / STEP)}_{math.floor(lo / STEP)}'
@@ -57,12 +58,16 @@ class H(osmium.SimpleHandler):
             rep['way ' + h] += 1
         elif b:
             g = {k: t[k] for k in FKEEP if k in t}
-            for q in tiles_of(pts): fence[q].append([w.id, g, flat(pts)])
+            bar[w.id] = (g, pts)
             rep['barrier ' + t['barrier']] += 1
             if len(g) > 1: named[json.dumps(g, ensure_ascii=False)] += 1
         else: add_poi(t, sum(p[0] for p in pts) / len(pts) / 1e6, sum(p[1] for p in pts) / len(pts) / 1e6)
     def area(self, a):
         t = dict(a.tags)
+        z = {'Area A': 'A', 'Area B': 'B'}.get(t.get('name:en')) if t.get('boundary') == 'administrative' else None
+        if z:
+            for o in a.outer_rings(): ab.append([z, [flat([(E6(n.lat), E6(n.lon)) for n in x]) for x in [o, *a.inner_rings(o)]]])
+            return
         if not is_mil(t): return
         r = []
         for o in a.outer_rings():
@@ -75,15 +80,25 @@ class H(osmium.SimpleHandler):
 
 H().apply_file(SRC, locations=True, idx='flex_mem')
 os.makedirs(OUT, exist_ok=True)
+# the barrier is named in some ways only: unnamed fences joined to it end to end are treated as part of it
+sec = {i for i, (g, p) in bar.items() if SEC.search(' '.join(g.values())) or g['barrier'] == 'border'}
+ends = {e for i in sec for e in (bar[i][1][0], bar[i][1][-1])}
+while True:
+    n = {i for i, (g, p) in bar.items() if i not in sec and len(g) == 1 and (p[0] in ends or p[-1] in ends)}
+    if not n: break
+    sec |= n; ends |= {e for i in n for e in (bar[i][1][0], bar[i][1][-1])}
+for i, (g, p) in bar.items():
+    for q in tiles_of(p): fence[q].append([i, {**g, 'sec': 1} if i in sec else g, flat(p)])
 def dump(n, o):
     with open(f'{OUT}/{n}.json', 'w') as f: json.dump(o, f, ensure_ascii=False, separators=(',', ':'))
 keys = sorted(set(trail) | set(fence) | set(poi) | set(road))
 for k in keys:
     dump('t' + k, {'tags': trail[k]['tags'], 'w': trail[k]['w'], 'f': fence[k], 'p': poi[k]})
     if road[k]['w']: dump('r' + k, {'tags': road[k]['tags'], 'w': road[k]['w']})
-dump('zones', zones)
+dump('zones', zones); dump('ab', ab); dump('barrier', [flat(bar[i][1]) for i in sorted(sec)])
+rep['separation barrier ways'] = len(sec); rep['area A parts'] = sum(x[0] == 'A' for x in ab); rep['area B parts'] = sum(x[0] == 'B' for x in ab)
 ts = osmium.io.Reader(SRC).header().get('osmosis_replication_timestamp') or ''
 dump('index', {'step': STEP, 'date': ts[:10], 'tiles': keys, 'roads': [k for k in keys if road[k]['w']]})
 dump('report', {'counts': rep, 'zones': len(zones), 'named_barriers': named.most_common(80), 'area_relations': areas[:40]})
 print(dict(rep), 'zones', len(zones), 'tiles', len(keys))
-if '--check' in sys.argv: assert rep['way track'] > 10000 and len(keys) > 200, 'extract looks incomplete'
+if '--check' in sys.argv: assert rep['way track'] > 10000 and len(keys) > 200 and len(sec) > 40 and rep['area A parts'] and rep['area B parts'], 'extract looks incomplete'
