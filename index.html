@@ -36,6 +36,7 @@ input,select,textarea{font-size:16px;border:1px solid var(--line);border-radius:
 input[type=checkbox]{min-height:0;width:22px;height:22px;flex:none}
 label.c{display:flex;gap:10px;align-items:center;min-height:40px}
 #menu button{padding:6px 4px}#brec[aria-pressed=true]{background:#b3123f;border-color:#b3123f;color:#fff}.li{border-top:1px solid #d5dde3;padding:10px 0;display:grid;gap:6px}.li .row button{font-size:14px;padding:4px 10px;min-height:42px}.card input,.card select{background:#fff;color:#14212d;border-color:#b9c4cc;width:100%}.card progress{width:100%;height:14px;accent-color:#c8125a}.card .go{background:#0a5797;color:#fff;border-color:transparent}.card small{color:#586774}
+#q{width:100%;min-height:50px;font-size:17px;font-weight:600;border:2px solid var(--act)}#hits{display:grid}#hits button,#hits a{display:grid;gap:0;text-align:start;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:9px 4px;min-height:50px;color:var(--ink);text-decoration:none;align-content:center}#hits b{font-weight:600}#hits .alt{color:var(--act);font-weight:600}#hits p{margin:10px 4px;color:var(--soft)}
 #pickp{display:grid;gap:8px}#pickp button{text-align:start}#pickp small{display:block}
 #say{margin:0;color:var(--soft);white-space:pre-line}#say.bad{color:var(--warn);font-weight:600}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
@@ -77,6 +78,7 @@ body.flying #key2{display:none}
 <section id="panel">
  <button id="grab"><span>הסתר</span></button>
  <div id="body">
+  <div id="find"><input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="חיפוש עסק, כתובת או מקום" placeholder="לאן? עסק, כתובת או מקום"><div id="hits" hidden></div></div>
   <textarea id="ask" aria-label="בקשה לנווט" placeholder="לדוגמה: מסלול ג'יפים מעגלי של 25 ק&quot;מ מכאן, בלי עליות קשות"></textarea>
   <div class="row"><button id="send" class="go x">בנה מסלול בשטח</button><button id="stop" hidden>עצור</button></div>
   <div id="pickp" hidden></div>
@@ -321,7 +323,9 @@ async function search(q){
  out.sort((a,b)=>a.score-b.score);const ok=out.filter(x=>x.score<4);return(ok.length?ok:out).slice(0,5)}
 async function localSearch(vs,c,nq){const o=[];if(!hasC)return o;const ch=await caches.open(DC);for(const k of await ch.keys()){if(!/\/data\/t/.test(k.url))continue;const d=await(await ch.match(k)).json();for(const[la,lo,t]of d.p||[]){const n=t['name:he']||t.name;if(!n)continue;const m=nq(n),v=vs.map(nq).find(v=>m.includes(v));if(v)o.push({ll:[lo/1e6,la/1e6],name:n,kind:kind(t)[0],near:'',score:(m===v?0:1)+Math.min(2,hav(c,[lo/1e6,la/1e6])/60000)})}}return o}
 async function geocode(q){
- const L=await search(q);if(!L.length)throw Error(`לא מצאתי את "${q}". בחרו את הנקודה במפה.`);
+ let L=[];try{L=(await find(q,5)).filter(x=>x.s<4).map(x=>({ll:x.ll,name:x.name,kind:kl(x.k),near:[x.area,x.note].filter(Boolean).join(' · '),score:nrm(x.name.replace(/ \d+\S*$/,''))===nrm(q.replace(/ \d+\S*$/,''))||x.exact?.5:1.5}))}catch{}
+ const solid=L.filter(x=>x.score<1);if(solid.length!==1)try{for(const x of await search(q))if(!L.some(y=>hav(y.ll,x.ll)<400&&nrm(y.name)===nrm(x.name)))L.push(x);L.sort((a,b)=>a.score-b.score);L=L.slice(0,6)}catch(e){if(!L.length)throw e}
+ if(!L.length)throw Error(`לא מצאתי את "${q}". בחרו את הנקודה במפה.`);
  const good=L.filter(x=>x.score<1);if(good.length===1)return good[0];
  const c=S.start,box=$('pickp');box.hidden=false;say('');$('ask').blur();if(innerWidth<800)size('');setTimeout(()=>{$('body').scrollTop=box.offsetTop-$('body').offsetTop-8},60);
  box.innerHTML=`<b>איזה "${esc(q)}"?</b>`+L.map((x,i)=>`<button data-i="${i}">${esc(x.name)}<small>${esc([x.kind,x.near,c&&kmf(hav(c,x.ll))+' מהמוצא'].filter(Boolean).join(' · '))}</small></button>`).join('')+'<button data-i="-1">לא ברשימה, אבחר במפה</button>';
@@ -638,6 +642,52 @@ const btn=(t,f,c)=>{const b=el('button',t,c);b.onclick=f;return b},rowOf=(...b)=
 const dstr=t=>new Date(t).toLocaleDateString('he-IL',{day:'numeric',month:'numeric',year:'2-digit'})+' '+new Date(t).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
 const modeN={foot:'הליכה',mtb:'אופניים',car:'רכב 4×4'};
 
+/* ---------- search: businesses, addresses, places ---------- */
+const nrm=x=>String(x||'').toLowerCase().replace(/[\u0591-\u05C7\u200e\u200f]/g,'').replace(/["'`״׳’”“]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const KH={'shop:car_repair':'מוסך','shop:tyres':'פנצרייה','shop:supermarket':'סופרמרקט','shop:convenience':'מכולת','shop:mall':'קניון','shop:bakery':'מאפייה','shop:car':'סוכנות רכב','shop:motorcycle':'אופנועים','shop:bicycle':'חנות אופניים','shop:outdoor':'ציוד מחנאות','shop:hardware':'חומרי בניין','amenity:fuel':'תחנת דלק','amenity:charging_station':'עמדת טעינה','amenity:restaurant':'מסעדה','amenity:fast_food':'מזון מהיר','amenity:cafe':'בית קפה','amenity:pharmacy':'בית מרקחת','amenity:hospital':'בית חולים','amenity:clinic':'מרפאה','amenity:doctors':'רופא','amenity:school':'בית ספר','amenity:kindergarten':'גן ילדים','amenity:place_of_worship':'בית תפילה','amenity:bank':'בנק','amenity:police':'משטרה','amenity:parking':'חניון','amenity:community_centre':'מרכז קהילתי','amenity:university':'אוניברסיטה','amenity:college':'מכללה','tourism:hotel':'מלון','tourism:museum':'מוזיאון','tourism:viewpoint':'תצפית','tourism:attraction':'אתר','tourism:camp_site':'חניון לילה','tourism:picnic_site':'פיקניק','natural:spring':'מעיין','natural:peak':'פסגה','natural:cave_entrance':'מערה','leisure:park':'פארק','leisure:nature_reserve':'שמורת טבע','place:city':'עיר','place:town':'עיר','place:village':'יישוב','place:suburb':'שכונה','place:neighbourhood':'שכונה','railway:station':'תחנת רכבת','highway:motorway_junction':'מחלף','street':'רחוב'};
+const KG={shop:'חנות',amenity:'שירות',office:'משרד',craft:'בעל מלאכה',tourism:'אתר',historic:'אתר היסטורי',leisure:'פנאי',healthcare:'בריאות',natural:'טבע',man_made:'מתקן',railway:'רכבת',aeroway:'תעופה',club:'מועדון',place:'מקום',building:'מבנה',industrial:'תעשייה',emergency:'חירום',highway:'דרך'};
+const kl=k=>KH[k]||KG[k.split(':')[0]]||'מקום',fnm=w=>[...w].map(c=>c.codePointAt(0).toString(16)).join('-');
+const coord=t=>{let m=t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||decodeURIComponent(t.replace(/%(?![0-9a-f]{2})/gi,'')).match(/(-?\d{1,2}\.\d{3,})\s*[, ]\s*(-?\d{1,3}\.\d{3,})/);if(!m)return null;let a=+m[1],b=+m[2];if(a>33.9&&b<33.9)[a,b]=[b,a];return a>29&&a<33.9&&b>34&&b<36.3?[b,a]:null};
+const qFrom=()=>(lv&&lv.last)||S.start||[map.getCenter().lng,map.getCenter().lat];
+async function find(t,max=12){
+ const I=await dj('search'),cut=new Set(I.cut),W=nrm(t).split(' ').filter(Boolean),nums=W.filter(w=>/^\d/.test(w)),T=W.filter(w=>!/^\d/.test(w)&&w.length>1);if(!T.length)return[];
+ const files=[...new Set(T.flatMap(w=>{const o=[];for(const v of w.length>3&&/^[הבלומש]/.test(w)?[w,w.slice(1)]:[w]){const a=fnm(v.slice(0,2)),b=fnm(v.slice(0,3)),k=v.length>2&&cut.has(a)?b:a;if(I.n[k])o.push(k)}return o}))].slice(0,7);
+ const R=await Promise.allSettled(files.map(f=>dj('s/'+f)));if(files.length&&R.every(x=>x.status==='rejected'))throw Error('net');
+ const from=qFrom(),q=nrm(t.replace(/\d+\S*/g,'')),seen=new Set,out=[];
+ for(const x of R)if(x.value)for(const e of x.value){const id=e[0]+e[1]+e[2];if(seen.has(id))continue;seen.add(id);
+  const n=nrm(e[0]),nw=n.split(' '),all=[...nw,...nrm(e[5]).split(' ')],ar=nrm(e[4]).split(' ');let s=0,ok=true,inName=0;
+  for(const w of T){const v=w.length>3&&/^[הבלומש]/.test(w)?w.slice(1):null;if(all.some(y=>y===w)){inName++}else if(all.some(y=>y.startsWith(w))){inName++;s+=.4}else if(ar.some(y=>y.startsWith(w)))s+=.2;else if(v&&all.some(y=>y===v||y==='ה'+v)){inName++;s+=.5}else if(v&&ar.some(y=>y.startsWith(v)))s+=.4;else{ok=false;break}}
+  if(!ok||!inName)continue;
+  s+=n===q?0:n.startsWith(q)?.5:1;s+=Math.max(0,nw.length-inName)*.25;if(/^place:(city|town|village)/.test(e[3])&&n===q)s-=2.5;if(nums.length&&!nums.every(y=>nw.includes(y)))s+=e[3]==='street'?(e[6].n?-1.2:.4):2;
+  s+=Math.min(3,hav(from,[e[2]/1e6,e[1]/1e6])/25000);out.push({name:e[0],ll:[e[2]/1e6,e[1]/1e6],k:e[3],area:e[4],x:e[6],s})}
+ out.sort((a,b)=>a.s-b.s);const top=[];for(const o of out){if(top.some(y=>nrm(y.name)===nrm(o.name)&&y.k.split(':')[0]===o.k.split(':')[0]&&hav(y.ll,o.ll)<(o.k.startsWith('place')?3000:80)))continue;top.push(o);if(top.length>=max)break}
+ if(nums.length)for(const o of top)if(o.k==='street'&&o.x.n)try{const L=(await dj('h/'+o.x.n%200))[o.x.n]||[],w=parseInt(nums[0]),f=L.find(y=>nrm(y[0])===nums[0])||L.find(y=>parseInt(y[0])===w);
+  if(f){o.ll=[f[2]/1e6,f[1]/1e6];o.name+=' '+f[0];o.exact=1}else{const near=L.map(y=>[Math.abs(parseInt(y[0])-w),y]).filter(y=>y[0]<=12).sort((a,b)=>a[0]-b[0])[0];if(near){o.ll=[near[1][2]/1e6,near[1][1]/1e6];o.note=`מספר ${nums[0]} לא במפה, הכי קרוב: ${near[1][0]}`}else o.note=`מספר ${nums[0]} לא במפה, מוצג הרחוב`}}catch{}
+  else if(o.k==='street')o.note=`מספר ${nums[0]} לא במפה, מוצג הרחוב`;
+ return top}
+const recents=()=>{try{return JSON.parse(localStorage.getItem('offroad-recent'))||[]}catch{return[]}};
+const remember=o=>{try{localStorage.setItem('offroad-recent',JSON.stringify([o,...recents().filter(x=>x.name!==o.name||x.area!==o.area)].slice(0,6)))}catch{}};
+function openHit(o){$('q').blur();$('hits').hidden=true;$('q').value=o.name;remember({name:o.name,ll:o.ll,k:o.k,area:o.area,x:o.x||{},note:o.note});if(innerWidth<800)size('');map.jumpTo({center:o.ll,zoom:Math.max(map.getZoom(),o.k.startsWith('place')?13:16)});
+ card(o.ll,o.name,[kl(o.k),o.area,o.note].filter(Boolean).join(' · '),async({w})=>{const x=o.x||{};if(x.a)w.before(el('p',x.a));if(x.h)w.before(el('p','שעות לפי המפה: '+x.h));
+  if(x.p){const a=el('a',x.p);a.href='tel:'+x.p.split(/[;,]/)[0].replace(/[^+\d]/g,'');a.dir='ltr';w.before(a)}const u=x.w&&web(/^https?:/.test(x.w)?x.w.replace(/^http:/,'https:'):'https://'+x.w);if(u){const a=el('a','לאתר');a.href=u;a.target='_blank';a.rel='noopener';w.before(a)}
+  w.after(rowOf(btn('קבע כמוצא',()=>{setStart(o.ll,o.name);$('ask').value='';S.last=null;$('sheet').hidden=true;mark('sel',null);say('המוצא: '+o.name)},'x')))})}
+const hitRow=o=>{const b=el('button');b.type='button';b.append(el('b',o.name),el('small',[kl(o.k),o.area,kmf(hav(qFrom(),o.ll)),o.note].filter(Boolean).join(' · ')));b.onclick=()=>openHit(o);return b};
+let qn=0,qt=0;
+async function showHits(web2){const t=$('q').value.trim(),n=++qn,H=$('hits');H.hidden=false;
+ if(!t){const L=recents();H.replaceChildren(...L.map(hitRow));H.hidden=!L.length;return}
+ const c=coord(t);if(c){H.replaceChildren(hitRow({name:'נקודה שהודבקה',ll:c,k:'place:locality',area:c[1].toFixed(5)+', '+c[0].toFixed(5),x:{}}));return}
+ if(/^https?:/.test(t)){H.replaceChildren(el('p','הקישור הזה מקוצר ולא מכיל מיקום. פתחו אותו, לחצו לחיצה ארוכה על המקום, והעתיקו לכאן את המספרים שמופיעים (למשל 31.978, 34.950).'));return}
+ if(nrm(t).length<2)return;let L=[],err=false;try{L=await find(t)}catch{err=true}if(n!==qn)return;
+ if(web2){H.replaceChildren(...L.map(hitRow),el('p','מחפש ברשת…'));let M=[];try{M=(await search(t)).filter(x=>x.score<4&&!L.some(y=>hav(y.ll,x.ll)<120&&nrm(y.name)===nrm(x.name)))}catch{}if(n!==qn)return;L=[...L,...M.map(x=>({name:x.name,ll:x.ll,k:'web',area:[x.kind,x.near].filter(Boolean).join(' · '),x:{}}))]}
+ const R=L.map(hitRow);if(err)R.push(el('p',navigator.onLine?'החיפוש לא נטען. נסו שוב.':'אין רשת. עובדים רק חיפושים שכבר עשיתם.'));else if(!L.length)R.push(el('p','לא נמצא במפה הפתוחה.'));
+ if(navigator.onLine){if(!web2){const b=el('button','חפש עוד ברשת','alt');b.type='button';b.onclick=()=>showHits(true);R.push(b)}
+  const a=el('a');a.className='';a.target='_blank';a.rel='noopener';a.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(t);a.append(el('span','חפש בגוגל מפות','alt'),el('small','שם: לחיצה ארוכה על המקום, העתקת המספרים, והדבקה כאן בחיפוש'));R.push(a)}
+ H.replaceChildren(...R)}
+$('q').oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>showHits(),180)};
+$('q').onfocus=()=>{if(innerWidth<800)size('big');showHits()};
+$('q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(qt);showHits(true)}else if(e.key==='Escape'){$('hits').hidden=true;$('q').blur()}};
+document.addEventListener('pointerdown',e=>{if(!$('find').contains(e.target))$('hits').hidden=true});
+
 /* ---------- my routes ---------- */
 async function saveRoute(r,name,type='plan'){const id=Date.now();await dbPut('routes',{id,name,type,mode:r.mode||S.mode,c:r.c.map(p=>[+p[0].toFixed(6),+p[1].toFixed(6)]),z:r.z?.map(v=>+v.toFixed(1))||null,len:r.len,up:r.up,w:S.wpts,...(r.sec&&{sec:r.sec})});navigator.storage?.persist?.().catch(()=>{});return id}
 $('keep').onclick=()=>{const r=cur(),x=sheet('שמירת המסלול'),i=el('input');i.value=S.dest?($('dl').textContent.match(/^[\d., ]+$/)?'מסלול':'אל '+$('dl').textContent):'מסלול מעגלי '+(r.len/1000).toFixed(1)+' ק"מ';i.setAttribute('aria-label','שם המסלול');
@@ -738,7 +788,7 @@ $('send').onclick=async()=>{const t=$('ask').value.trim();$('send').disabled=tru
   await plan()}
  catch(e){console.warn(e);clearRoute();if(S.start)mark('s',S.start,'t','מוצא');if(S.dest)mark('d',S.dest,'t b','יעד');if(innerWidth<800)size('');$('body').scrollTop=0;say(e.name==='AbortError'?'עצרתי.':e instanceof TypeError||!/[א-ת]/.test(e.message)?'משהו השתבש בחישוב. נסו שוב או בחרו אזור קטן יותר.':e.message,1)}
  $('send').disabled=false;$('stop').hidden=true;if(ov.on&&!ov.bb)setTimeout(loadOv,3000)};
-window.__t={areaTiles,dbAll,parseText,S,setStart,setDest,gpxText,cur};
+window.__t={find,coord,areaTiles,dbAll,parseText,S,setStart,setDest,gpxText,cur};
 ready.then(()=>{try{const l=JSON.parse(localStorage.getItem('offroad-last'));if(l?.c?.length>1){S.alts=[fromPts(l.c,l.z,l.mode)];show(0,true);say('טענתי את המסלול האחרון שלכם.')}}catch{}});
 }
 </script>
