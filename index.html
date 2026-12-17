@@ -4,9 +4,16 @@
 <meta charset="utf-8">
 <title>נווט שטח</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="lib/icon-192.png">
+<link rel="apple-touch-icon" href="lib/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="נווט שטח">
+<meta name="theme-color" content="#14212d">
 <style>
+@font-face{font-family:Assistant;font-weight:400;font-display:swap;src:url(lib/assistant-hebrew-400-normal.woff2) format('woff2');unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}@font-face{font-family:Assistant;font-weight:400;font-display:swap;src:url(lib/assistant-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-200B,U+2011-206F}@font-face{font-family:Assistant;font-weight:600;font-display:swap;src:url(lib/assistant-hebrew-600-normal.woff2) format('woff2');unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}@font-face{font-family:Assistant;font-weight:600;font-display:swap;src:url(lib/assistant-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-200B,U+2011-206F}@font-face{font-family:Assistant;font-weight:800;font-display:swap;src:url(lib/assistant-hebrew-800-normal.woff2) format('woff2');unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}@font-face{font-family:Assistant;font-weight:800;font-display:swap;src:url(lib/assistant-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-200B,U+2011-206F}
 :root{color-scheme:light dark;--bg:light-dark(#fff,#15202a);--ink:light-dark(#14212d,#eef3f6);--soft:light-dark(#586774,#a9b8c3);--line:light-dark(#d5dde3,#33434f);--fill:light-dark(#eef2f5,#22313d);--act:light-dark(#0a5797,#7cc0f5);--on:light-dark(#fff,#0b1a26);--route:#c8125a;--warn:light-dark(#8a3b00,#ffbd85)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden}
@@ -28,6 +35,7 @@ textarea{width:100%;min-height:64px;resize:vertical}
 input,select,textarea{font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:9px 12px;min-height:44px}
 input[type=checkbox]{min-height:0;width:22px;height:22px;flex:none}
 label.c{display:flex;gap:10px;align-items:center;min-height:40px}
+#menu button{padding:6px 4px}#brec[aria-pressed=true]{background:#b3123f;border-color:#b3123f;color:#fff}.li{border-top:1px solid #d5dde3;padding:10px 0;display:grid;gap:6px}.li .row button{font-size:14px;padding:4px 10px;min-height:42px}.card input,.card select{background:#fff;color:#14212d;border-color:#b9c4cc;width:100%}.card progress{width:100%;height:14px;accent-color:#c8125a}.card .go{background:#0a5797;color:#fff;border-color:transparent}.card small{color:#586774}
 #pickp{display:grid;gap:8px}#pickp button{text-align:start}#pickp small{display:block}
 #say{margin:0;color:var(--soft);white-space:pre-line}#say.bad{color:var(--warn);font-weight:600}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
@@ -76,9 +84,11 @@ body.flying #key2{display:none}
   <button id="road1" class="go" hidden>נסה שוב עם קטעי כביש קצרים</button>
   <p id="say" role="status">כתבו מה אתם רוצים, או בחרו מוצא ויעד כאן למטה.</p>
 
+  <div class="row" id="menu"><button id="bmy" class="x">המסלולים שלי</button><button id="brec" class="x" aria-pressed="false">הקלטה</button><button id="boff" class="x">אופליין</button></div>
+
   <div id="res" hidden style="display:grid;gap:12px">
    <div class="row"><button id="gpx" class="go x">הורדת GPX</button><button id="flyb" class="x">מעוף ציפור</button><button id="nav" class="x" aria-pressed="false">ניווט חי</button></div>
-   <div class="row"><button id="see" class="x">הצג על המפה</button><button id="del" class="x">מחק מסלול</button></div>
+   <div class="row"><button id="keep" class="x">שמור</button><button id="see" class="x">הצג על המפה</button><button id="del" class="x">מחק</button></div>
    <div class="row" id="alts"></div>
    <div id="stats"></div>
    <button id="road2" hidden>חבר דרך קטעי כביש קצרים</button>
@@ -113,8 +123,8 @@ body.flying #key2{display:none}
  <div class="row"><button id="fp" class="go x">השהה</button><button id="fv">מהירות ×1</button><button id="fx">סגור</button></div>
  <div class="row"><button id="fzo" class="x" aria-label="התרחק">−</button><button id="fzi" class="x" aria-label="התקרב">+</button><button id="ft" class="x">זווית</button><button id="fc" class="x" aria-pressed="false">גבהים</button><button id="fo" class="x" aria-pressed="false">סיבוב</button></div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/maplibre-contour@0.2.0/dist/index.min.js"></script>
+<script src="lib/maplibre-gl.js"></script>
+<script src="lib/maplibre-contour.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i), R=6371008.8, rad=Math.PI/180;
@@ -127,12 +137,25 @@ const fc=f=>({type:'FeatureCollection',features:f}), line=(c,p={})=>({type:'Feat
 const tick=()=>new Promise(r=>setTimeout(r));
 const S={mode:'foot',start:null,dest:null,dir:null,alts:[],cur:0,wpts:[],pick:null,layer:'v'};
 
+/* ---------- storage: saved tiles, data files, routes ---------- */
+const TC='area-tiles',DC='area-data',hasC='caches'in self;
+const tkey=(k,z,x,y)=>`https://saved.invalid/${k}/${z}/${x}/${y}`;
+let ofm=null;const ofmT=()=>ofm??=fetch('https://tiles.openfreemap.org/planet').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(j=>{try{localStorage.setItem('ofm',j.tiles[0])}catch{}return j.tiles[0]}).catch(e=>{ofm=null;let t;try{t=localStorage.getItem('ofm')}catch{}if(t)return t;throw e});
+async function netTile(k,z,x,y,signal){const t=k==='omt'?await ofmT():'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';const r=await fetch(t.replace('{z}',z).replace('{x}',x).replace('{y}',y),{signal});if(r.status===204||r.status===404)return new Blob([]);if(!r.ok)throw Error('tile '+r.status);return r.blob()}
+async function saved(k,z,x,y){if(!hasC)return null;try{const c=await caches.open(TC),r=await c.match(tkey(k,z,x,y));return r?r.blob():null}catch{return null}}
+async function getTile(k,z,x,y,signal){const b=await saved(k,z,x,y);if(b)return b;try{return await netTile(k,z,x,y,signal)}catch(e){if(k==='omt'&&!navigator.onLine)return null;throw e}}
+const idb=new Promise((ok,no)=>{try{const q=indexedDB.open('offroad',1);q.onupgradeneeded=()=>{for(const n of['routes','areas','rec'])q.result.createObjectStore(n,{keyPath:'id'})};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}});idb.catch(()=>{});
+const db=async(store,mode,fn)=>{const d=await idb;return new Promise((ok,no)=>{const t=d.transaction(store,mode),q=fn(t.objectStore(store));t.oncomplete=()=>ok(q?.result);t.onerror=t.onabort=()=>no(t.error)})};
+const dbAll=s=>db(s,'readonly',o=>o.getAll()),dbPut=(s,v)=>db(s,'readwrite',o=>o.put(v)),dbDel=(s,id)=>db(s,'readwrite',o=>o.delete(id));
+if('serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
 /* ---------- crisp vector topographic map ---------- */
 const{V,topoSrc}=(()=>{
 const empty=new Uint8Array();
-maplibregl.setRTLTextPlugin('https://cdn.jsdelivr.net/npm/@mapbox/mapbox-gl-rtl-text@0.2.3/mapbox-gl-rtl-text.min.js',false);
+fetch('lib/mapbox-gl-rtl-text.min.js').then(r=>r.blob()).then(b=>maplibregl.setRTLTextPlugin(URL.createObjectURL(b),false)).catch(()=>{});
+maplibregl.addProtocol('tile',async(q,a)=>{const[k,z,x,y]=q.url.slice(7).split('/');const b=await getTile(k,+z,+x,+y,a?.signal);return{data:b?await b.arrayBuffer():empty.buffer}});
 maplibregl.addProtocol('gl',async q=>{const r=await fetch('fonts/'+q.url.slice(5)+'.pbf').catch(()=>null);return{data:r?.ok?await r.arrayBuffer():empty.buffer}});
-const demSrc=new mlcontour.DemSource({url:'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',encoding:'terrarium',maxzoom:13,worker:true});demSrc.setupMaplibre(maplibregl);
+const demSrc=new mlcontour.DemSource({url:'dem/{z}/{x}/{y}',encoding:'terrarium',maxzoom:13,worker:false});demSrc.manager.getTile=async(u,a)=>{const[k,z,x,y]=u.split('/');const b=await getTile(k,+z,+x,+y,a?.signal);return{data:b}};demSrc.setupMaplibre(maplibregl);
 const NM=['coalesce',['get','name:he'],['get','name'],['get','name:en']];
 const Z=(...s)=>['interpolate',['exponential',1.4],['zoom'],...s], cls=(...c)=>['in',['get','class'],['literal',c]];
 const V=[];
@@ -177,7 +200,7 @@ tx2('pkn','park',['==',['geometry-type'],'Point'],{'text-field':NM,'text-font':[
 tx2('pl3','place',cls('suburb','quarter','neighbourhood','hamlet','isolated_dwelling','locality'),{'text-field':NM,'text-size':Z(12,12,16,16),'text-max-width':7},{'text-color':'#6a4550'},12);
 tx2('pl2','place',cls('village','town'),{'text-field':NM,'text-font':['b'],'text-size':Z(9,12,15,19),'text-max-width':7},{'text-color':'#7d1431'},9);
 tx2('pl1','place',cls('city'),{'text-field':NM,'text-font':['b'],'text-size':Z(6,13,14,24),'text-max-width':7},{'text-color':'#2a1218'},5);
-const topoSrc={sat:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:devicePixelRatio>1?128:256,maxzoom:18,attribution:'Powered by <a href="https://www.esri.com">Esri</a> | Esri, Maxar, Earthstar Geographics'},dem2:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],tileSize:256,maxzoom:13,encoding:'terrarium'},omt:{type:'vector',url:'https://tiles.openfreemap.org/planet'},con:{type:'vector',tiles:[demSrc.contourProtocolUrl({thresholds:{11:[50,200],12:[20,100],13:[10,50]},elevationKey:'ele',levelKey:'level',contourLayer:'contours'})],minzoom:11,maxzoom:15}};
+const topoSrc={sat:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:devicePixelRatio>1?128:256,maxzoom:18,attribution:'Powered by <a href="https://www.esri.com">Esri</a> | Esri, Maxar, Earthstar Geographics'},dem2:{type:'raster-dem',tiles:['tile://dem/{z}/{x}/{y}'],tileSize:256,maxzoom:13,encoding:'terrarium'},omt:{type:'vector',tiles:['tile://omt/{z}/{x}/{y}'],maxzoom:14,attribution:'<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'},con:{type:'vector',tiles:[demSrc.contourProtocolUrl({thresholds:{11:[50,200],12:[20,100],13:[10,50]},elevationKey:'ele',levelKey:'level',contourLayer:'contours'})],minzoom:11,maxzoom:15}};
 V.splice(V.findIndex(y=>y.type==='symbol'),0,{id:'sat',type:'raster',source:'sat',layout:{visibility:'none'}},...[[0,.8,.6],[1,1.8,.9]].map(([l,w,o])=>({id:'sc'+l,type:'line',source:'con','source-layer':'contours',minzoom:11,filter:['==',['get','level'],l],layout:{visibility:'none'},paint:{'line-color':'#ffe9a8','line-width':w,'line-opacity':o}})));
 return{V,topoSrc}})();
 const icon=(n,c,svg)=>new Promise(r=>{const i=new Image;i.onload=()=>{const k=document.createElement('canvas');k.width=k.height=60;k.getContext('2d').drawImage(i,0,0,60,60);if(!map.hasImage(n))map.addImage(n,k.getContext('2d').getImageData(0,0,60,60),{pixelRatio:n==='dot'?6:2.6});r()};i.onerror=r;
@@ -189,7 +212,7 @@ const osm='© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a
 const map=new maplibregl.Map({container:'map',center:[34.95,31.4],zoom:7.4,maxPitch:80,attributionControl:{compact:true},style:{version:8,glyphs:'gl://{fontstack}-{range}',sources:{...topoSrc,
  ihm:{type:'raster',tiles:['https://israelhiking.osm.org.il/Hebrew/Tiles/{z}/{x}/{y}.png'],tileSize:devicePixelRatio>1?192:256,minzoom:7,maxzoom:16,attribution:osm+' | <a href="https://israelhiking.osm.org.il">Israel Hiking Map</a>'},
  otm:{type:'raster',tiles:['a','b','c'].map(s=>`https://${s}.tile.opentopomap.org/{z}/{x}/{y}.png`),tileSize:devicePixelRatio>1?192:256,maxzoom:17,attribution:osm+' | SRTM | <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)'},
- dem:{type:'raster-dem',tiles:[DEM],tileSize:256,maxzoom:14,encoding:'terrarium',attribution:'<a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a>'}},
+ dem:{type:'raster-dem',tiles:['tile://dem/{z}/{x}/{y}'],tileSize:256,maxzoom:13,encoding:'terrarium',attribution:'<a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a>'}},
  layers:[{id:'bg',type:'background',paint:{'background-color':'#dfe6da'}},...V,{id:'ihm',type:'raster',source:'ihm',layout:{visibility:'none'}},{id:'otm',type:'raster',source:'otm',layout:{visibility:'none'}}]}});
 window.__map=map;
 map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-left');
@@ -221,7 +244,7 @@ const ready=new Promise(r=>map.on('load',()=>{
  r()}));
 let bad=0;const SN={v:'שטח',sat:'לוויין',ihm:'הייקינג',otm:'Topo'},LN={v:'מפת שטח',sat:'תצלום לוויין',ihm:'הייקינג',otm:'OpenTopo'};
 const setLayer=l=>{S.layer=l;bad=0;for(const y of V)map.setLayoutProperty(y.id,'visibility',l==='v'&&!/^s/.test(y.id)||l==='sat'&&(/^(sat|v-bg)$/.test(y.id)||S.sc&&/^sc/.test(y.id)||y.type==='symbol'&&(S.sc||!/contt/.test(y.id)))?'visible':'none');for(const i of['ihm','otm'])map.setLayoutProperty(i,'visibility',i===l?'visible':'none');$('lay').lastElementChild.textContent=SN[l]};
-map.on('error',e=>{const n={omt:'ihm',ihm:'otm',sat:'v'}[e.sourceId],own={omt:'v',ihm:'ihm',sat:'sat'}[e.sourceId];if(n&&S.layer===own&&++bad>=(e.tile?4:1)&&map.isStyleLoaded!==undefined)ready.then(()=>{if(S.layer!==own)return;setLayer(n);say('המפה לא נטענה, עברתי ל'+LN[n]+'.')})});
+map.on('error',e=>{if(!navigator.onLine)return;const n={omt:'ihm',ihm:'otm',sat:'v'}[e.sourceId],own={omt:'v',ihm:'ihm',sat:'sat'}[e.sourceId];if(n&&S.layer===own&&++bad>=(e.tile?4:1)&&map.isStyleLoaded!==undefined)ready.then(()=>{if(S.layer!==own)return;setLayer(n);say('המפה לא נטענה, עברתי ל'+LN[n]+'.')})});
 $('lay').onclick=()=>setLayer({v:'sat',sat:'ihm',ihm:'otm',otm:'v'}[S.layer]);
 const set3=on=>{$('d3').setAttribute('aria-pressed',on);map.setTerrain(on?{source:'dem',exaggeration:1}:null)};
 $('d3').onclick=()=>{const on=!map.getTerrain();set3(on);map.easeTo({pitch:on?60:0,duration:600})};
@@ -294,8 +317,9 @@ async function search(q){
   for(const x of R)if(x.status==='fulfilled'){up=1;for(const o of x.value){if(o.ll[0]<34||o.ll[0]>36.2||o.ll[1]<29.3||o.ll[1]>33.6)continue;const kind=o.k==='wiki'?'ויקיפדיה':o.k==='photo'?'לפי תמונה מהמקום':PK(o.k,o.v),n=nq(o.name),t=nq(v),road=/כביש|תחנה/.test(kind)||/^צומת|^מחלף/.test(n);
    const sc=(n===t?0:n.includes(t)?1:t.split(' ').every(w=>n.includes(w))?2:4)+(road&&!/צומת|מחלף|כביש|רחוב|תחנ/.test(q)?3:0)+Math.min(2,hav(c,o.ll)/60000);
    const d=out.find(y=>hav(y.ll,o.ll)<(o.k==='photo'?400:150)&&nq(y.name)===n);if(d)d.score=Math.min(d.score,sc);else out.push({...o,kind,score:sc,road})}}}
- if(!up)throw Error('שירות חיפוש המקומות לא זמין כרגע. בחרו את הנקודה במפה.');
+ if(!up){out.push(...await localSearch(vs,c,nq));if(!out.length)throw Error(navigator.onLine?'שירות חיפוש המקומות לא זמין כרגע. בחרו את הנקודה במפה.':`אין רשת, ו"${q}" לא נמצא באזורים השמורים. בחרו את הנקודה במפה.`)}
  out.sort((a,b)=>a.score-b.score);const ok=out.filter(x=>x.score<4);return(ok.length?ok:out).slice(0,5)}
+async function localSearch(vs,c,nq){const o=[];if(!hasC)return o;const ch=await caches.open(DC);for(const k of await ch.keys()){if(!/\/data\/t/.test(k.url))continue;const d=await(await ch.match(k)).json();for(const[la,lo,t]of d.p||[]){const n=t['name:he']||t.name;if(!n)continue;const m=nq(n),v=vs.map(nq).find(v=>m.includes(v));if(v)o.push({ll:[lo/1e6,la/1e6],name:n,kind:kind(t)[0],near:'',score:(m===v?0:1)+Math.min(2,hav(c,[lo/1e6,la/1e6])/60000)})}}return o}
 async function geocode(q){
  const L=await search(q);if(!L.length)throw Error(`לא מצאתי את "${q}". בחרו את הנקודה במפה.`);
  const good=L.filter(x=>x.score<1);if(good.length===1)return good[0];
@@ -311,22 +335,24 @@ async function getJ(u,o={}){const r=await fetch(u,{signal:AbortSignal.timeout(15
 const OVP=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
 let cache=null,job=null;
 /* our own copy of the OpenStreetMap trails, next to this page; the public servers are only a fallback */
-const DT={},dj=n=>DT[n]??=fetch('data/'+n+'.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).catch(e=>{delete DT[n];throw e});
+const DT={},dkey=n=>'https://saved.invalid/data/'+n,dj=n=>DT[n]??=(async()=>{const c=hasC?await caches.open(DC).catch(()=>null):null;
+ try{if(!navigator.onLine)throw Error('offline');const r=await fetch('data/'+n+'.json',{signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error(r.status);const t=await r.text();c?.put(dkey(n),new Response(t)).catch(()=>{});return JSON.parse(t)}
+ catch(e){const m=await c?.match(dkey(n));if(m)return m.json();throw e}})().catch(e=>{delete DT[n];throw e});
 const un=f=>{const o=[];let a=0,b=0;for(let i=0;i<f.length;i+=2){a+=f[i];b+=f[i+1];o.push({lat:a/1e6,lon:b/1e6,k:a+','+b})}return o};
 async function own(bb,conn,pts){
  const X=await dj('index'),has=new Set(X.tiles),rd=new Set(X.roads),T=[];
  for(let i=Math.floor(bb[0]/X.step);i<=Math.floor(bb[2]/X.step);i++)for(let j=Math.floor(bb[1]/X.step);j<=Math.floor(bb[3]/X.step);j++){const k=i+'_'+j;if(has.has(k))T.push(dj('t'+k));if(conn&&rd.has(k))T.push(dj('r'+k))}
- const[Z,AB,...D]=await Promise.all([dj('zones'),dj('ab'),...T]),E=[],seen=new Set;
+ const[Z,AB,TR]=await Promise.all([dj('zones'),dj('ab'),Promise.allSettled(T)]),E=[],seen=new Set,D=TR.filter(x=>x.status==='fulfilled').map(x=>x.value),miss=TR.length-D.length;if(miss&&(navigator.onLine||!D.length))throw Error(navigator.onLine?'data':'אין רשת, והאזור הזה לא נשמר בטלפון.');
  for(const d of D){for(const[id,t,f]of d.w)if(!seen.has(id)){seen.add(id);const g=un(f);E.push({type:'way',id,tags:d.tags[t],geometry:g,nodes:g.map(q=>q.k)})}
   for(const[id,t,f]of d.f||[])if(!seen.has(id)){seen.add(id);E.push({type:'way',id,tags:t,geometry:un(f)})}
   for(const[la,lo,t]of d.p||[])E.push({type:'node',id:la+','+lo,lat:la/1e6,lon:lo/1e6,tags:t})}
  const rel=(tags,R)=>{const m=R.map(f=>({type:'way',geometry:un(f)}));let a=90,b=180,c=-90,d=-180;for(const g of m)for(const q of g.geometry){a=Math.min(a,q.lat);b=Math.min(b,q.lon);c=Math.max(c,q.lat);d=Math.max(d,q.lon)}if(a>bb[2]||c<bb[0]||b>bb[3]||d<bb[1])return;E.push({type:'relation',tags,members:m})};
  for(const[t,R]of Z)rel(t,R);for(const[z,R]of AB)rel({ab:z,name:'שטח '+z},R);
  const zs=zonesOf({elements:E});for(const p of pts)for(const z of zs)if(inZone(z,p[0],p[1]))E.push({type:'area',tags:{name:z.name,ab:z.ab}});
- return{elements:E,own:true}}
+ return{elements:E,own:true,miss}}
 async function trails(bb,conn,pts,sig){
  if(cache&&cache.conn===conn&&cache.pts===pts.join()&&cache.bb.every((v,i)=>i<2?v<=bb[i]:v>=bb[i]))return cache.d;
- try{const d=await own(bb,conn,pts);if(sig.aborted)throw new DOMException('','AbortError');cache={bb,conn,pts:pts.join(),d};return d}catch(e){if(sig.aborted)throw e;console.warn('own data',e)}
+ try{const d=await own(bb,conn,pts);if(sig.aborted)throw new DOMException('','AbortError');cache={bb,conn,pts:pts.join(),d};return d}catch(e){if(sig.aborted)throw e;if(!navigator.onLine)throw Error('אין רשת, והאזור הזה לא נשמר בטלפון. שמרו אותו מראש עם "אופליין".');console.warn('own data',e)}
  const b=bb.map(v=>v.toFixed(5)).join(),hw='track|path|footway|bridleway|cycleway|steps|unclassified|service'+(conn?'|residential|living_street|tertiary|secondary|primary|road':'');
  const q=`[out:json][timeout:60];way[highway~"^(${hw})$"](${b});out body geom qt;(way[military~"^(danger_area|range|training_area|minefield|base|barracks)$"](${b});way[landuse=military](${b});way[hazard=minefield](${b});relation[military~"^(danger_area|range|training_area|minefield|base)$"](${b});relation[landuse=military](${b}););out tags geom qt;way[barrier~"^(fence|wall|border)$"](${b});out tags geom qt;node[barrier](${b});out body qt;`+pts.map(p=>`is_in(${p[1].toFixed(5)},${p[0].toFixed(5)})->.a;(area.a[military];area.a[landuse=military];);out tags;`).join('');
  const d=await ovp(q,sig);cache={bb,conn,pts:pts.join(),d};return d}
@@ -378,7 +404,7 @@ function fencesOf(d){
 /* ---------- elevation ---------- */
 const tiles=new Map();
 const tx=(lon,z)=>(lon+180)/360*2**z,ty=(lat,z)=>(1-Math.asinh(Math.tan(lat*rad))/Math.PI)/2*2**z;
-function loadTile(z,x,y){const k=z+'/'+x+'/'+y;if(!tiles.has(k))tiles.set(k,new Promise(r=>{const i=new Image;i.crossOrigin='anonymous';i.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(i,0,0);r(g.getImageData(0,0,256,256).data)}catch{r(null)}};i.onerror=()=>{tiles.delete(k);r(null)};i.src=DEM.replace('{z}',z).replace('{x}',x).replace('{y}',y)}));return tiles.get(k)}
+function loadTile(z,x,y){const k=z+'/'+x+'/'+y;if(!tiles.has(k))tiles.set(k,getTile('dem',z,x,y).then(async b=>{const u=URL.createObjectURL(b);try{const i=new Image;i.src=u;await i.decode();const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(i,0,0);return g.getImageData(0,0,256,256).data}finally{URL.revokeObjectURL(u)}}).catch(()=>{tiles.delete(k);return null}));return tiles.get(k)}
 async function elevator(bb){
  let z=13,a;for(;;z--){a=[Math.floor(tx(bb[1],z)),Math.floor(ty(bb[2],z)),Math.floor(tx(bb[3],z)),Math.floor(ty(bb[0],z))];if((a[2]-a[0]+1)*(a[3]-a[1]+1)<=36)break}
  const T={};await Promise.all(Array.from({length:a[2]-a[0]+1},(_,i)=>Array.from({length:a[3]-a[1]+1},async(_,j)=>{T[(a[0]+i)+'/'+(a[1]+j)]=await loadTile(z,a[0]+i,a[1]+j)})).flat());
@@ -460,7 +486,7 @@ async function plan(){
     if(E.length<3)continue;const r=finish(G,N,E,zones);r.score=Math.abs(r.len-L)/L+1.2*r.rep/r.len+2*r.rl/r.len;cand.push(r)}await tick()}
   cand.sort((a,b)=>a.score-b.score);for(const r of cand)if(out.length<3&&out.every(q=>over(q,r)<.6))out.push(r);
   if(!out.length)throw Error('לא נמצא מסלול מעגלי מכאן. נסו אורך אחר או נקודת מוצא קרובה לשבילים.')}
- for(const r of out){r.gaps=sn.map((x,i)=>({d:x.d,c:[pts[i],G.P[x.n]]}));r.inside=inside;r.fences=r.c.reduce((n,p,i)=>n+(i&&fen.oth(r.c[i-1],p)?1:0),0);r.near=fen.all.some(g=>g.some(q=>Math.abs(q[1]-r.c[0][1])<.6&&r.c.some((p,i)=>i%8===0&&Math.abs(p[1]-q[1])<.006&&Math.abs(p[0]-q[0])<.007)));r.own=!!d.own;r.mode=o.mode;r.target=S.dest?0:km*1000}
+ for(const r of out){r.gaps=sn.map((x,i)=>({d:x.d,c:[pts[i],G.P[x.n]]}));r.inside=inside;r.fences=r.c.reduce((n,p,i)=>n+(i&&fen.oth(r.c[i-1],p)?1:0),0);r.near=fen.all.some(g=>g.some(q=>Math.abs(q[1]-r.c[0][1])<.6&&r.c.some((p,i)=>i%8===0&&Math.abs(p[1]-q[1])<.006&&Math.abs(p[0]-q[0])<.007)));r.own=!!d.own;r.miss=d.miss;r.mode=o.mode;r.target=S.dest?0:km*1000}
  S.alts=out;show(0,true);
  say(out.length>1?`מצאתי ${out.length} מסלולים. הראשון הוא המתאים ביותר.`:'מצאתי מסלול.')}
 
@@ -476,6 +502,7 @@ function show(i,fit){
  if(r.zones?.length)w.push('המסלול עובר בשטח צבאי: '+r.zones.join(', ')+'. נדרש תיאום.');
  if(r.ab?.length)w.push(`המסלול נכנס לשטח ${r.ab.join(' ו-')}. ודאו שהכניסה מותרת לכם.`);
  if(r.near)w.push('המסלול עובר ליד גדר ההפרדה או הגבול. הוא לא חוצה אותה לפי המפה, אבל ייתכנו דרכי ביטחון סגורות.');
+ if(r.miss)w.push('חלק מהאזור לא שמור בטלפון, ולכן ייתכן שחסרים שבילים. תכננו שוב כשיש רשת.');
  if(r.own===false)w.push('הנתונים המקומיים לא נטענו, ולכן שטחי A ו-B לא נבדקו במסלול הזה.');
  if(r.fences)w.push(`המסלול חוצה גדר ב-${r.fences} מקומות. ייתכן שיש שם שער נעול.`);
  if(r.rl>0)w.push(`${kmf(r.rl)} מהמסלול הם כביש (בצהוב).`);
@@ -511,7 +538,7 @@ function frame(snapTo){const r=F.r,w=Math.min(200,r.len/12),c=avg(r,F.d,w);let w
 function loop(t){if(!F)return;F.dt=Math.min(.1,(t-F.t)/1000||0);F.t=t;
  if(F.play&&!F.hold){if(F.orbit)F.b=(F.b+F.dt*18)%360;else{F.d+=F.dt*F.v*Math.max(90,F.r.len/110)*Math.min(1.5,2**((14.6-F.z)*.8));if(F.d>=F.r.len){F.d=F.r.len;F.play=false;$('fp').textContent='מההתחלה'}}frame()}
  F.raf=requestAnimationFrame(loop)}
-function startFly(){const r=cur();if(!r)return;endLive();F={r,d:0,b:0,z:14.8,p:62,hold:0,v:1,play:true,orbit:false,dt:0,t:performance.now(),was:!!map.getTerrain(),lay:S.layer};setLayer('sat');
+function startFly(){const r=cur();if(!r)return;endLive();F={r,d:0,b:0,z:14.8,p:62,hold:0,v:1,play:true,orbit:false,dt:0,t:performance.now(),was:!!map.getTerrain(),lay:S.layer};setLayer(navigator.onLine?'sat':'v');
  document.body.classList.add('flying');$('fly').hidden=false;$('fp').textContent='השהה';$('fv').textContent='מהירות ×1';$('fo').setAttribute('aria-pressed',false);$('ft').textContent='ציפור';$('fc').setAttribute('aria-pressed',!!S.sc);map.resize();set3(true);frame(true);F.raf=requestAnimationFrame(loop)}
 $('flyb').onclick=startFly;window.__fly=()=>F;
 $('fp').onclick=()=>{if(F.d>=F.r.len&&!F.orbit){F.d=0;frame(true);F.play=true}else F.play=!F.play;$('fp').textContent=F.play?'השהה':'המשך'};
@@ -520,7 +547,7 @@ $('fo').onclick=()=>{F.orbit=!F.orbit;F.play=true;$('fp').textContent='השהה'
 const fz=d=>{F.hold=0;clearTimeout(F.ht);F.z=Math.min(17.6,Math.max(11.5,F.z+d));frame()};
 $('fzi').onclick=()=>fz(.7);$('fzo').onclick=()=>fz(-.7);
 $('ft').onclick=()=>{const A=[[0,'מעל'],[40,'אלכסון'],[62,'ציפור'],[76,'נמוך']],i=(A.findIndex(x=>Math.abs(x[0]-F.p)<9)+1)%4;F.p=A[i][0];$('ft').textContent=A[i][1];frame()};
-$('fc').onclick=()=>{S.sc=!S.sc;$('fc').setAttribute('aria-pressed',S.sc);setLayer('sat')};
+$('fc').onclick=()=>{S.sc=!S.sc;$('fc').setAttribute('aria-pressed',S.sc);setLayer(S.layer)};
 /* fingers on the map pause the camera; their zoom, tilt and turn are then kept for the rest of the flight */
 {const c=map.getCanvasContainer(),grab=()=>{if(F){F.hold=1;clearTimeout(F.ht)}},free=()=>{if(F&&F.hold){clearTimeout(F.ht);F.ht=setTimeout(()=>{if(!F)return;F.z=Math.min(17.6,map.getZoom());F.p=map.getPitch();F.b=(map.getBearing()+360)%360;F.hold=0},1100)}};
 for(const n of['touchstart','mousedown'])c.addEventListener(n,grab,{capture:true,passive:true});
@@ -605,13 +632,75 @@ async function openPt(o){
   const t=g[0]?.title.replace(/^File:/,'').replace(/\.\w+$/,'').replace(/[_']/g,' ').replace(/PikiWiki Israel \d+|IHM|\d+$/g,'').trim();if(/[א-ת]{3}/.test(t||''))h.textContent=t})}
 const HB={viewpoint:'נקודת תצפית',spring:'מעיין',drinking_water:'מי שתייה',water_well:'באר',camp_site:'חניון לילה',picnic_site:'פינת פיקניק',shelter:'מחסה',ruins:'חורבה',archaeological_site:'אתר עתיקות',castle:'מבצר',monument:'אנדרטה',memorial:'אתר זיכרון',tomb:'קבר',cave_entrance:'מערה',attraction:'אתר',museum:'מוזיאון',fuel:'תחנת דלק',hospital:'בית חולים',school:'בית ספר',place_of_worship:'בית תפילה',cemetery:'בית קברות',pharmacy:'בית מרקחת',police:'משטרה',parking:'חניה',supermarket:'סופרמרקט',restaurant:'מסעדה',cafe:'בית קפה',village:'יישוב',town:'עיר',city:'עיר',suburb:'שכונה',hamlet:'יישוב קטן',peak:'פסגה',nature_reserve:'שמורת טבע'};
 
+/* ---------- a sheet with a title, used by the lists below ---------- */
+function sheet(title){const x=el('div',null,'card'),cl=el('button','×','cl');cl.setAttribute('aria-label','סגור');cl.onclick=()=>{$('sheet').hidden=true;$('sheet').replaceChildren()};x.append(cl,el('b',title));$('sheet').replaceChildren(x);$('sheet').hidden=false;$('sheet').scrollTop=0;mark('sel',null);return x}
+const btn=(t,f,c)=>{const b=el('button',t,c);b.onclick=f;return b},rowOf=(...b)=>{const d=el('div',null,'row');d.append(...b);return d};
+const dstr=t=>new Date(t).toLocaleDateString('he-IL',{day:'numeric',month:'numeric',year:'2-digit'})+' '+new Date(t).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
+const modeN={foot:'הליכה',mtb:'אופניים',car:'רכב 4×4'};
+
+/* ---------- my routes ---------- */
+async function saveRoute(r,name,type='plan'){const id=Date.now();await dbPut('routes',{id,name,type,mode:r.mode||S.mode,c:r.c.map(p=>[+p[0].toFixed(6),+p[1].toFixed(6)]),z:r.z?.map(v=>+v.toFixed(1))||null,len:r.len,up:r.up,w:S.wpts,...(r.sec&&{sec:r.sec})});navigator.storage?.persist?.().catch(()=>{});return id}
+$('keep').onclick=()=>{const r=cur(),x=sheet('שמירת המסלול'),i=el('input');i.value=S.dest?($('dl').textContent.match(/^[\d., ]+$/)?'מסלול':'אל '+$('dl').textContent):'מסלול מעגלי '+(r.len/1000).toFixed(1)+' ק"מ';i.setAttribute('aria-label','שם המסלול');
+ const m=el('small','נשמר בטלפון הזה בלבד.');x.append(i,btn('שמור',async()=>{try{await saveRoute(r,i.value.trim()||'מסלול');x.replaceChildren();$('sheet').hidden=true;say('המסלול נשמר ב"המסלולים שלי".')}catch{m.textContent='השמירה נכשלה. ייתכן שאין מקום פנוי בטלפון.'}},'go'),m)};
+async function myRoutes(){const x=sheet('המסלולים שלי');let L=[];try{L=(await dbAll('routes')).sort((a,b)=>b.id-a.id)}catch{x.append(el('p','הדפדפן לא מאפשר שמירה כאן (ייתכן שזו גלישה פרטית).'));return}
+ if(!L.length)x.append(el('p','עדיין אין מסלולים. אחרי בניית מסלול לחצו "שמור", או הקליטו דרך עם "הקלטה".'));
+ for(const o of L){const d=el('div',null,'li'),b=el('b',o.name);d.append(b,el('small',[o.type==='rec'?'הקלטה':'תכנון',modeN[o.mode],kmf(o.len),o.up!=null&&Math.round(o.up)+' מ׳ עלייה',dstr(o.id)].filter(Boolean).join(' · ')));
+  const rw=rowOf(btn('פתח',()=>{S.wpts=o.w||[];drawW();S.alts=[fromPts(o.c,o.z,o.mode)];$('sheet').hidden=true;show(0,true);say(o.name)},'go'),btn('שנה שם',()=>{const i=el('input');i.value=o.name;i.setAttribute('aria-label','שם חדש');b.replaceWith(i);i.focus();const end=async()=>{o.name=i.value.trim()||o.name;await dbPut('routes',o);myRoutes()};i.onchange=end}),btn('מחק',async()=>{await dbDel('routes',o.id);d.replaceChildren(rowOf(el('span','נמחק: '+o.name,'x'),btn('בטל',async()=>{await dbPut('routes',o);myRoutes()})))}));d.append(rw);x.append(d)}}
+$('bmy').onclick=myRoutes;
+
+/* ---------- recording the way ---------- */
+let rec=null;
+const recHud=()=>{if(!rec)return;const s=Math.floor((Date.now()-rec.t0)/1000);$('brec').textContent=`עצור · ${kmf(rec.len)} · ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
+const recKeep=()=>dbPut('rec',{id:1,t0:rec.t0,c:rec.c,len:rec.len,mode:rec.mode}).catch(()=>{});
+async function startRec(old){if(!isSecureContext||!navigator.geolocation)return say('הדפדפן מאפשר מיקום רק מכתובת https.',1);await ready;rec=old?{...old}:{t0:Date.now(),c:[],len:0,mode:S.mode};$('brec').setAttribute('aria-pressed',true);recHud();rec.iv=setInterval(recHud,1000);
+ try{rec.lock=await navigator.wakeLock?.request('screen')}catch{}
+ rec.id=navigator.geolocation.watchPosition(p=>{if(!rec||p.coords.accuracy>35)return;const ll=[+p.coords.longitude.toFixed(6),+p.coords.latitude.toFixed(6)],l=rec.c.at(-1),d=l?hav(l,ll):99;if(d<Math.max(5,p.coords.accuracy*.35))return;const dt=(p.timestamp-(rec.pt||p.timestamp))/1000;
+  /* a position that would need over 250 km/h is a GPS jump; if it was the first point that was wrong, start from here */
+  if(l&&rec.pt&&d>120&&d/Math.max(dt,1)>70&&(rec.sk=(rec.sk||0)+1)<4){if(rec.c.length===1)rec.c=[];else return}else if(l)rec.len+=d;rec.sk=0;rec.pt=p.timestamp;rec.c.push(ll);map.getSource('track').setData(fc(rec.c.length>1?[line(rec.c)]:[]));if(watch===null&&!lv)mk.me?mk.me.setLngLat(ll):mark('me',ll,'me');if(rec.c.length%5===0)recKeep()},e=>{if(e.code===1){stopRec(true);say('אין הרשאת מיקום. אשרו אותה בהגדרות הדפדפן.',1)}},{enableHighAccuracy:true,maximumAge:1000});
+ say('מקליט. השאירו את המסך דלוק: כשהוא נכבה, הטלפון עוצר את ההקלטה.')}
+async function stopRec(quiet){const q=rec;rec=null;clearInterval(q.iv);navigator.geolocation.clearWatch(q.id);q.lock?.release?.();$('brec').setAttribute('aria-pressed',false);$('brec').textContent='הקלטה';if(watch===null&&!lv)mark('me',null);map.getSource('track').setData(fc([]));
+ if(q.c.length<2){dbDel('rec',1).catch(()=>{});if(!quiet)say('ההקלטה קצרה מדי ולא נשמרה.');return}
+ const r=fromPts(q.c,null,q.mode);let z=null;try{const la=q.c.map(p=>p[1]),lo=q.c.map(p=>p[0]),f=await elevator([Math.min(...la),Math.min(...lo),Math.max(...la),Math.max(...lo)]);z=q.c.map(p=>f(p[0],p[1]));if(!z.every(Number.isFinite))z=null}catch{}
+ const R=fromPts(q.c,z,q.mode);R.sec=Math.round((Date.now()-q.t0)/1000);try{await saveRoute(R,'הקלטה '+dstr(q.t0),'rec');await dbDel('rec',1);S.alts=[R];show(0,true);say('ההקלטה נשמרה ב"המסלולים שלי".')}catch{S.alts=[R];show(0,true);say('ההקלטה לא נשמרה בטלפון. הורידו אותה עכשיו כ-GPX.',1)}}
+$('brec').onclick=()=>rec?stopRec():startRec();
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&rec)try{rec.lock=await navigator.wakeLock?.request('screen')}catch{}else if(rec)recKeep()});
+db('rec','readonly',o=>o.get(1)).then(o=>{if(!o||o.c.length<2)return;const x=sheet('נמצאה הקלטה שלא הסתיימה');x.append(el('p',`${kmf(o.len)}, התחילה ב-${dstr(o.t0)}.`),rowOf(btn('המשך להקליט',()=>{$('sheet').hidden=true;startRec(o)},'go x'),btn('סיים ושמור',()=>{$('sheet').hidden=true;rec={...o};stopRec()},'x')))}).catch(()=>{});
+
+/* ---------- saving an area for use with no network ---------- */
+const DZ=[7,13],VZ=[5,14];
+function areaTiles(b){const o=[];for(const[k,[z0,z1],m]of[['omt',VZ,0],['dem',DZ,1]])for(let z=z0;z<=z1;z++){const n=2**z-1,x0=Math.floor(tx(b[1],z))-m,x1=Math.floor(tx(b[3],z))+m,y0=Math.floor(ty(b[2],z))-m,y1=Math.floor(ty(b[0],z))+m;for(let x=Math.max(0,x0);x<=Math.min(n,x1);x++)for(let y=Math.max(0,y0);y<=Math.min(n,y1);y++)o.push([k,z,x,y])}return o}
+const areaData=async b=>{const X=await dj('index'),o=['index','zones','ab','barrier'];for(let i=Math.floor((b[0]-.03)/X.step);i<=Math.floor((b[2]+.03)/X.step);i++)for(let j=Math.floor((b[1]-.03)/X.step);j<=Math.floor((b[3]+.03)/X.step);j++){const k=i+'_'+j;if(X.tiles.includes(k))o.push('t'+k);if(X.roads.includes(k))o.push('r'+k)}return o};
+const clampB=b=>{const mx=.2,cy=(b[0]+b[2])/2,cx=(b[1]+b[3])/2,hy=Math.min(mx,(b[2]-b[0])/2),hx=Math.min(mx*1.18,(b[3]-b[1])/2);return[cy-hy,cx-hx,cy+hy,cx+hx]};
+const viewB=()=>{const b=map.getBounds();return[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()]};
+const routeB=()=>{const c=cur().c,p=.03;return[Math.min(...c.map(q=>q[1]))-p,Math.min(...c.map(q=>q[0]))-p,Math.max(...c.map(q=>q[1]))+p,Math.max(...c.map(q=>q[0]))+p]};
+const mb=n=>(n/1048576).toFixed(n<1e7?1:0)+' MB',kmB=b=>`${Math.round((b[3]-b[1])*111.32*Math.cos(b[0]*rad))}×${Math.round((b[2]-b[0])*111.32)} ק"מ`;
+let dl=null;
+async function saveArea(b,name,ui){const ab=dl=new AbortController,T=areaTiles(b),c=await caches.open(TC),D=await areaData(b);let done=0,bytes=0,bad=0;const tot=T.length+D.length,step=()=>ui(++done,tot,bytes);
+ await navigator.storage?.persist?.().catch(()=>{});
+ for(const n of D){if(ab.signal.aborted)throw Error('stop');delete DT[n];await dj(n);const m=await(await caches.open(DC)).match(dkey(n));if(!m)throw Error('store');bytes+=(await m.clone().blob()).size;step()}
+ const Q=T.slice(),work=async()=>{for(let t;t=Q.shift();){if(ab.signal.aborted)throw Error('stop');const k=tkey(...t),have=await c.match(k);if(have)bytes+=(await have.blob()).size;else{let b2=null;for(let a=0;a<3&&!b2;a++)try{b2=await netTile(...t,ab.signal)}catch(e){if(ab.signal.aborted)throw Error('stop');await new Promise(r=>setTimeout(r,500*(a+1)))}if(b2){await c.put(k,new Response(b2));bytes+=b2.size}else if(++bad>tot*.02+3)throw Error('net')}step()}};
+ await Promise.all(Array.from({length:6},work));
+ const a={id:Date.now(),name,b,n:tot,bytes,bad};await dbPut('areas',a);return a}
+async function offline(){const x=sheet('מפות אופליין');if(!hasC||!isSecureContext){x.append(el('p','הדפדפן הזה לא תומך בשמירת מפות.'));return}
+ const ios=/iP(hone|ad|od)/.test(navigator.userAgent),app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ if(ios&&!app)x.append(el('p','חשוב: קודם הוסיפו את הנווט למסך הבית (כפתור השיתוף, ואז "הוספה למסך הבית"), פתחו אותו משם, ורק אז שמרו אזור. מה שנשמר בדפדפן לא עובר לאייקון.'));
+ x.append(el('p','נשמרים: מפת השטח, קווי הגובה, השבילים, הגדר ושטחי A/B. לא נשמרים: לוויין, תמונות וויקיפדיה.'));
+ const pr=el('div'),opts=[['מה שרואים עכשיו במפה',clampB(viewB()),'אזור במפה'],...(S.alts.length?[['סביב המסלול הפתוח',clampB(routeB()),'סביב '+($('dl').textContent.slice(0,30)||'המסלול')]]:[])];
+ const go=(b,nm)=>{const p=el('progress'),t=el('small','מתחיל…');t.setAttribute('role','status');pr.replaceChildren(p,t,btn('עצור',()=>dl?.abort()));
+  saveArea(b,nm+' '+kmB(b),(d,n,by)=>{p.max=n;p.value=d;t.textContent=`${Math.round(d/n*100)}% · ${mb(by)}. אל תסגרו את הנווט.`}).then(a=>{offline().then(()=>say(a.bad?`האזור נשמר, חוץ מ-${a.bad} קטעי מפה שלא ירדו. שמרו שוב כדי להשלים.`:'האזור נשמר וזמין בלי רשת.'))},e=>{pr.replaceChildren(el('p',e.message==='stop'?'ההורדה נעצרה. מה שכבר ירד יישמר, ושמירה חוזרת תמשיך משם.':/quota/i.test(e.name+e.message)?'אין מספיק מקום בטלפון. מחקו אזור שמור או בחרו אזור קטן יותר.':'ההורדה נכשלה. בדקו את החיבור ונסו שוב; ההורדה תמשיך מאיפה שנעצרה.'))}).finally(()=>dl=null)};
+ if(dl)x.append(el('p','יש הורדה פעילה.'));else for(const[t,b,nm]of opts)x.append(btn(`${t} · ${kmB(b)}, עד כ-${mb(areaTiles(b).length*52000)}`,()=>go(b,nm),t.startsWith('סביב')?'go':''));
+ x.append(pr);let L=[];try{L=(await dbAll('areas')).sort((a,b)=>b.id-a.id)}catch{}
+ for(const a of L){const d=el('div',null,'li');d.append(el('b',a.name),el('small',`${mb(a.bytes)} · ${dstr(a.id)}`),rowOf(btn('הצג',()=>{$('sheet').hidden=true;if(S.layer!=='v')setLayer('v');map.fitBounds([[a.b[1],a.b[0]],[a.b[3],a.b[2]]],{padding:20})},'go'),btn('מחק',async e=>{e.target.disabled=true;const keep=new Set(L.filter(o=>o.id!==a.id).flatMap(o=>areaTiles(o.b).map(t=>tkey(...t)))),c=await caches.open(TC);for(const t of areaTiles(a.b)){const k=tkey(...t);if(!keep.has(k))await c.delete(k)}await dbDel('areas',a.id);offline()})));x.append(d)}}
+$('boff').onclick=offline;
+const net=()=>{if(!navigator.onLine){say('אין רשת. המפה עובדת באזורים ששמרתם.');if(S.layer!=='v')ready.then(()=>setLayer('v'))}};addEventListener('offline',net);addEventListener('online',()=>say('הרשת חזרה.'));if(!navigator.onLine)net();
+
 /* ---------- live position on real imagery ---------- */
 let lv=null;
 const endLive=()=>{if(!lv)return;navigator.geolocation.clearWatch(lv.id);const l=lv.lay;lv=null;$('live').setAttribute('aria-pressed',false);$('hud').hidden=true;mark('me',null);set3(false);setLayer(l);map.easeTo({pitch:0,bearing:0,duration:500})};
 $('live').onclick=async()=>{if(lv)return lv.follow?endLive():(lv.follow=true,lv.last&&map.jumpTo({center:lv.last}));
  if(watch!==null)return say('הניווט החי כבר מציג את המיקום שלכם.');
  if(!window.isSecureContext||!navigator.geolocation)return say('הדפדפן מאפשר מיקום רק מכתובת https.',1);
- await ready;lv={lay:S.layer,follow:true,last:null};setLayer('sat');set3(true);if(innerWidth<800)size('hide');$('live').setAttribute('aria-pressed',true);$('hud').hidden=false;$('hud').classList.remove('off');$('hud').textContent='מאתר מיקום…';
+ await ready;lv={lay:S.layer,follow:true,last:null};setLayer(navigator.onLine?'sat':'v');set3(true);if(innerWidth<800)size('hide');$('live').setAttribute('aria-pressed',true);$('hud').hidden=false;$('hud').classList.remove('off');$('hud').textContent='מאתר מיקום…';
  lv.id=navigator.geolocation.watchPosition(p=>{if(!lv)return;const c=p.coords,ll=[c.longitude,c.latitude],first=!lv.last;lv.last=ll;mk.me?mk.me.setLngLat(ll):mark('me',ll,'me');
   $('hud').textContent=`דיוק ${Math.round(c.accuracy)} מ׳`+(c.altitude!=null?` · גובה ${Math.round(c.altitude)} מ׳`:'')+(c.speed>.5?` · ${Math.round(c.speed*3.6)} קמ"ש`:'');
   if(lv.follow)map.jumpTo({center:ll,...(first&&{zoom:16,pitch:55}),...(c.speed>1&&c.heading!=null&&!isNaN(c.heading)&&{bearing:c.heading})});
@@ -649,7 +738,7 @@ $('send').onclick=async()=>{const t=$('ask').value.trim();$('send').disabled=tru
   await plan()}
  catch(e){console.warn(e);clearRoute();if(S.start)mark('s',S.start,'t','מוצא');if(S.dest)mark('d',S.dest,'t b','יעד');if(innerWidth<800)size('');$('body').scrollTop=0;say(e.name==='AbortError'?'עצרתי.':e instanceof TypeError||!/[א-ת]/.test(e.message)?'משהו השתבש בחישוב. נסו שוב או בחרו אזור קטן יותר.':e.message,1)}
  $('send').disabled=false;$('stop').hidden=true;if(ov.on&&!ov.bb)setTimeout(loadOv,3000)};
-window.__t={parseText,S,setStart,setDest,gpxText,cur};
+window.__t={areaTiles,dbAll,parseText,S,setStart,setDest,gpxText,cur};
 ready.then(()=>{try{const l=JSON.parse(localStorage.getItem('offroad-last'));if(l?.c?.length>1){S.alts=[fromPts(l.c,l.z,l.mode)];show(0,true);say('טענתי את המסלול האחרון שלכם.')}}catch{}});
 }
 </script>
