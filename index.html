@@ -47,6 +47,7 @@ small{color:var(--soft);font-size:14px}
 #stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center;margin:0}
 #stats b{display:block;font-size:21px;font-weight:800;line-height:1.1}#stats span{font-size:13px;color:var(--soft)}
 #prof{width:100%;height:96px;display:block;direction:ltr;touch-action:none}
+#way{display:grid;gap:4px;font-size:15px}#way:empty{display:none}#way b{font-weight:700}#gov{color:var(--act);font-weight:600;min-height:44px;display:flex;align-items:center}#modes{gap:6px}#modes button{padding:6px 4px}.sw{display:inline-block;width:22px;height:8px;border-radius:3px;margin-inline-end:8px;vertical-align:middle;border:1px solid #0003}.card .row [aria-pressed=true]{background:#14212d;color:#fff}
 #warns{margin:0;padding-inline-start:20px;color:var(--warn)}
 #tools{position:fixed;top:calc(10px + env(safe-area-inset-top));inset-inline-start:10px;display:grid;gap:6px;z-index:3}
 #tools button{background:var(--bg);font-weight:600;font-size:12px;line-height:1.1;width:58px;min-height:46px;padding:3px 2px;box-shadow:0 1px 5px #0005;display:grid;justify-items:center;gap:2px}#tools svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -87,6 +88,7 @@ body.flying #key2{display:none}
   <button id="road1" class="go" hidden>נסה שוב עם קטעי כביש קצרים</button>
   <p id="say" role="status">כתבו מה אתם רוצים, או בחרו מוצא ויעד כאן למטה.</p>
 
+  <button id="bmt">מסלולים מסומנים באזור</button>
   <div class="row" id="menu"><button id="bmy" class="x">המסלולים שלי</button><button id="brec" class="x" aria-pressed="false">הקלטה</button><button id="boff" class="x">אופליין</button></div>
 
   <div id="res" hidden style="display:grid;gap:12px">
@@ -94,13 +96,15 @@ body.flying #key2{display:none}
    <div class="row"><button id="keep" class="x">שמור</button><button id="see" class="x">הצג על המפה</button><button id="del" class="x">מחק</button></div>
    <div class="row" id="alts"></div>
    <div id="stats"></div>
+   <div id="way"></div>
    <button id="road2" hidden>חבר דרך קטעי כביש קצרים</button>
    <div id="stl"></div>
    <ul id="warns"></ul>
+   <a id="gov" target="_blank" rel="noopener">בדיקת שטחי אש במפה הממשלתית (GovMap)</a>
    <svg id="prof" role="img" aria-label="פרופיל גובה, מההתחלה משמאל לסוף מימין"></svg>
   </div>
 
-  <div class="row" id="modes"><button class="x" data-m="foot">הליכה</button><button class="x" data-m="mtb">אופניים</button><button class="x" data-m="car">רכב 4×4</button></div>
+  <div class="row" id="modes"><button class="x" data-m="foot">הליכה</button><button class="x" data-m="mtb">אופניים</button><button class="x" data-m="car">רכב 4×4</button><button class="x" data-m="suv">SUV</button></div>
   <div class="row"><b>מוצא</b><span id="sl" class="x">לא נבחר</span><button id="gps">מיקום נוכחי</button><button id="ps" aria-pressed="false">במפה</button></div>
   <div class="row"><b>יעד</b><span id="dl" class="x">מעגלי, חזרה למוצא</span><button id="clr" hidden>נקה</button><button id="pd" aria-pressed="false">במפה</button></div>
   <div class="row"><label for="km" class="x">אורך מסלול מעגלי (ק"מ)</label><input id="km" type="number" min="1" max="60" value="20" inputmode="decimal" style="width:90px"></div>
@@ -258,7 +262,7 @@ const mk={};
 const mark=(id,ll,cls,t)=>{mk[id]?.remove();delete mk[id];if(ll)mk[id]=new maplibregl.Marker({element:pin(cls,t),anchor:t?'bottom':'center'}).setLngLat(ll).addTo(map)};
 const setStart=(ll,label)=>{mark('rs',null);S.start=ll;$('sl').textContent=ll?label||ll[1].toFixed(5)+', '+ll[0].toFixed(5):'לא נבחר';mark('s',ll,'t','מוצא')};
 const setDest=(ll,label)=>{mark('re',null);S.dest=ll;$('dl').textContent=ll?label||ll[1].toFixed(5)+', '+ll[0].toFixed(5):'מעגלי, חזרה למוצא';$('clr').hidden=!ll;mark('d',ll,'t b','יעד')};
-const setMode=m=>{S.mode=m;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m))};
+const setMode=m=>{S.suv=m==='suv';S.mode=S.suv?'car':m;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m))};
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));setMode('car');
 const size=c=>{document.body.classList.remove('big','small','peek','hide');if(c)document.body.classList.add(c);$('grab').firstElementChild.textContent=c==='hide'||c==='small'?'פתח את הלוח':'הסתר';setTimeout(()=>map.resize())};
 const lvl=()=>['big','peek','small','hide'].find(c=>document.body.classList.contains(c))||'';let gy=null;
@@ -277,6 +281,7 @@ $('wclr').onclick=()=>{S.wpts=[];drawW()};
 map.on('click',e=>{const ll=[e.lngLat.lng,e.lngLat.lat];
  if(!S.pick&&!F){const at0=[[e.point.x-14,e.point.y-14],[e.point.x+14,e.point.y+14]],q=map.queryRenderedFeatures(at0,{layers:['pts']})[0],o=q&&pt.P.get(q.properties.id);if(o)return openPt(o);
   const f=map.queryRenderedFeatures(at0,{layers:['v-poi','v-poi2','v-peak','v-pl1','v-pl2','v-pl3','v-pkn']}).find(f=>f.properties.name);
+  if(!f&&ov.on){const q=map.queryRenderedFeatures(at0,{layers:['mkd','trk','pth']}).sort((a,b)=>(b.properties.r?1:0)-(a.properties.r?1:0))[0];if(q)return trailTap(q.properties,ll)}
   if(f){const y=f.properties,k=f.layer.id==='v-peak'?'פסגה':HB[y.subclass]||HB[y.class]||'מקום';card(f.geometry.type==='Point'?f.geometry.coordinates:ll,y['name:he']||y.name,k+(y.ele?` · גובה ${y.ele} מ׳`:''))}return}
  if(S.pick==='s'){setPick('s');setStart(ll);say('המוצא נבחר.')}
  else if(S.pick==='d'){setPick('d');setDest(ll);say('היעד נבחר.')}
@@ -309,8 +314,8 @@ function parseStops(q){
 function parseText(t){const P=parseStops(t.replace(/[״”“]/g,'"').replace(/[׳’`]/g,"'")),o=parseCore(P.rest);if(P.want.length)o.stops=P.want;return o}
 const VERB=/^(?:עצור|אכול|שתות|נוח|ישון|ראות|טייל|נסוע|רכוב|לכת|צאת|עבור|עשות|בנות|מצוא|שבת|בשל|חזור|התחיל|סיים|תכנן|היות|קחת|תת|הגיע|נקודה|נקודת|מקום|רכב|שטח|כיוון|אורך|פי|לא|י|נו|משך)(?:\s|$)/;
 function parseCore(t){
- const o={},q=t.replace(/[״”“]/g,'"').replace(/[׳’`]/g,"'");
- if(/ג'?יפ|4\s*[x×*]\s*4|4על4|רכב|טרקטורון|ריינג'?ר|אופנוע/i.test(q))o.mode='car';else if(/אופני|סינגל/.test(q))o.mode='mtb';else if(/הליכה|ברגל|רגלי|הייק/.test(q))o.mode='foot';
+ const SU=/ל?-?(?:רכב פנאי|suv|קרוסאובר)/gi,MK=/(?:^|\s)[הלב]?(?:ה?שביל(?:ים)?|מסלול(?:ים)?)\s+ה?מסומ(?:ן|נים)(?=\s|$|[,.])/g,q0=t.replace(/[״”“]/g,'"').replace(/[׳’`]/g,"'"),o={},mk=q0!==q0.replace(MK,''),NR=/\s(?:(?:ש)?קרוב(?:ים)? ל|הקרובים ל|ליד|באזור|סביב)\s*(?!ים)([^,.\d]*)/,q1=q0.replace(SU,'ברכב').replace(MK,' '),nm=mk&&q1.match(NR),q=mk?q1.replace(NR,' '):q1;if(nm&&nm[1].trim()&&!/^(?:כאן|פה|אליי?|אלינו|הבית|שלי|המיקום.*|יי?|.{0,2})$/.test(nm[1].trim()))o.near=nm[1].trim().replace(/\s+(?:לרכב|ברכב|להליכה|לאופניים)$/,'');
+ if(q0!==q0.replace(SU,''))o.mode='suv';else if(/ג'?יפ|4\s*[x×*]\s*4|4על4|רכב|טרקטורון|ריינג'?ר|אופנוע/i.test(q))o.mode='car';else if(/אופני|סינגל/.test(q))o.mode='mtb';else if(/הליכה|ברגל|רגלי|הייק/.test(q))o.mode='foot';
  const k=q.match(/(\d+(?:\.\d+)?)\s*(?:ק"?מ|קילומטר|km)/i);if(k)o.km=+k[1];
  if(/מעגלי|לולאה|סיבוב/.test(q))o.loop=true;
  if(/(בלי|ללא|מעט|בלא) (עליות|טיפוס)|מתון|(^|\s)קלה?(\s|$|,)|למשפח/.test(q))o.difficulty='easy';else if(/(^|\s)קשה|מאתגר|אתגרי/.test(q))o.difficulty='hard';
@@ -324,9 +329,9 @@ function parseCore(t){
   const a=c.match(new RegExp('(?:^|\\s)מ-([^\\s\\d].*?)'+stop));if(a&&o.from!=='gps')o.from=a[1].trim()}
  for(const k of['from','to'])if(o[k]&&o[k]!=='gps'){if(VERB.test(o[k])){const m=o[k].match(/(?:^|\s)(?:ל|אל )([^\s].+)$/);if(k==='to'&&m&&!VERB.test(m[1]))o.to=m[1].trim();else delete o[k]}}
  if(/חזרה ל(?:נקודת )?ה?(?:התחלה|מוצא|בית)|וחזרה|הלוך ושוב/.test(q)&&!o.to)o.loop=true;
- if(o.loop)delete o.to;return o}
+ if(o.loop)delete o.to;if(mk&&!o.km&&!o.to)o.marked=true;else delete o.near;return o}
 async function askClaude(t,key){
- const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-haiku-5-5',max_tokens:400,system:'Extract an off-road route request (Hebrew) as JSON only. Optional keys: mode (foot|mtb|car), km (number, loop length), loop (boolean), difficulty (easy|mid|hard), direction (צפון|דרום|מזרח|מערב), from ("gps" for current location, or a place name), to (place name), stops (array of: eat, rest, spring, view, sleep, fuel, water, wc; eat = picnic table, bench or picnic area in nature, rest = restaurant). A wish such as "a place to eat" is a stop, never a destination. Omit what is not stated. Never invent places.',messages:[{role:'user',content:t}]})});
+ const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-haiku-5-5',max_tokens:400,system:'Extract an off-road route request (Hebrew) as JSON only. Optional keys: mode (foot|mtb|car|suv; suv = soft-roader), marked (true only when asking for ready marked trails), km (number, loop length), loop (boolean), difficulty (easy|mid|hard), direction (צפון|דרום|מזרח|מערב), from ("gps" for current location, or a place name), to (place name), stops (array of: eat, rest, spring, view, sleep, fuel, water, wc; eat = picnic table, bench or picnic area in nature, rest = restaurant). A wish such as "a place to eat" is a stop, never a destination. Omit what is not stated. Never invent places.',messages:[{role:'user',content:t}]})});
  if(!r.ok)throw Error(r.status);const j=await r.json(),x=j.content.map(c=>c.text||'').join('').match(/\{[\s\S]*\}/);return JSON.parse(x[0])}
 const PK=(k,v)=>v==='bus_stop'||k==='public_transport'?'תחנה':k==='highway'||k==='junction'?'כביש או צומת':k==='historic'||v==='tomb'?'אתר היסטורי':k==='tourism'?'אתר':k==='natural'?'אתר טבע':k==='place'||k==='boundary'?'יישוב או אזור':k==='leisure'?'פארק או שמורה':k==='railway'?'רכבת':k==='building'||k==='amenity'||k==='shop'?'מבנה או עסק':'מקום';
 async function search(q){
@@ -345,7 +350,7 @@ async function search(q){
  out.sort((a,b)=>a.score-b.score);const ok=out.filter(x=>x.score<4);return(ok.length?ok:out).slice(0,5)}
 async function localSearch(vs,c,nq){const o=[];if(!hasC)return o;const ch=await caches.open(DC);for(const k of await ch.keys()){if(!/\/data\/t/.test(k.url))continue;const d=await(await ch.match(k)).json();for(const[la,lo,t]of d.p||[]){const n=t['name:he']||t.name;if(!n)continue;const m=nq(n),v=vs.map(nq).find(v=>m.includes(v));if(v)o.push({ll:[lo/1e6,la/1e6],name:n,kind:kind(t)[0],near:'',score:(m===v?0:1)+Math.min(2,hav(c,[lo/1e6,la/1e6])/60000)})}}return o}
 async function geocode(q){
- let L=[];try{L=(await find(q,5)).filter(x=>x.s<4).map(x=>({ll:x.ll,name:x.name,kind:kl(x.k),near:[x.area,x.note].filter(Boolean).join(' · '),score:nrm(x.name.replace(/ \d+\S*$/,''))===nrm(q.replace(/ \d+\S*$/,''))||x.exact?.5:1.5,biz:x.k.startsWith('biz:'),town:/^place:(city|town|village)/.test(x.k)}))}catch{}
+ let L=[];try{L=(await find(q,5)).filter(x=>x.s<4).map(x=>({ll:x.ll,name:x.name,kind:kl(x.k),near:[x.area,x.note].filter(Boolean).join(' · '),score:nrm(x.name.replace(/ \d+\S*$/,''))===nrm(q.replace(/ \d+\S*$/,''))||x.exact?.5:1.5,biz:/^(biz|route):/.test(x.k),town:/^place:(city|town|village)/.test(x.k)}))}catch{}
  {const T=L.filter(x=>x.score<1&&x.town);if(T.length)for(const x of L)if(!x.town&&x.score<1)x.score=1.3}
  if(L.some(x=>x.score<1&&!x.biz))for(const x of L)if(x.biz&&x.score<1)x.score=1.2;
  {const E=L.filter(x=>x.score<1),c=qFrom(),d=E[0]&&hav(c,E[0].ll);if(E.length===1&&!E[0].town&&d>25000&&L.some(x=>x!==E[0]&&hav(c,x.ll)<d/2))E[0].score=1.1}
@@ -395,17 +400,22 @@ async function ovp(q,sig){
 
 const HARD=/^(asphalt|paved|concrete|paving_stones|sett|cobblestone|bricks|metal|chipseal|tartan)/;
 const no=v=>/^(no|private|military|forestry|agricultural|customers|permit)$/.test(v||'');
-/* returns cost factor, 0 when not allowed; roads flagged separately */
-function wayCost(t,mode,dif){
+/* how rough a dirt road is: 1 easy … 5 hardest, 0 when the map does not say (in Israel grade 1 is a good dirt road, not asphalt) */
+const grade=t=>Math.max(+(/^grade([1-5])$/.exec(t.tracktype||'')?.[1]||0),{bad:2,very_bad:3,horrible:4,very_horrible:5}[t.smoothness]||0,t['4wd_only']==='yes'?3:0);
+const isMarked=(t,mode)=>!!(t.colour||t['osmc:symbol']||(mode==='mtb'?t.mk:/h/.test(t.mk||'')));
+/* returns cost factor, 0 when not allowed; roads flagged separately. Marked trails are preferred */
+const wayCost=(t,mode,dif,suv)=>wayBase(t,mode,dif,suv)*(isMarked(t,mode)?.85:1);
+function wayBase(t,mode,dif,suv){
  const h=t.highway,acc=mode==='foot'?t.foot:mode==='mtb'?t.bicycle:(t.motor_vehicle||t.motorcar||t.vehicle);
  if(no(acc)||(!acc&&no(t.access)))return 0;
- const soft=t.surface&&!HARD.test(t.surface),paved=t.surface?HARD.test(t.surface):t.tracktype==='grade1';
+ const soft=t.surface&&!HARD.test(t.surface),paved=t.surface&&HARD.test(t.surface),g=mode==='car'?grade(t):0;
  if(paved)return 0;
- if(h==='track')return mode==='car'&&/^(impassable|very_horrible)$/.test(t.smoothness||'')?0:mode==='foot'?1.1:1;
- if(h==='unclassified'||h==='service')return soft?1.25:0;
+ if(mode==='car'&&suv&&g>3)return 0;const rough=suv?[1.15,1,1,1.5][g]:[1,1,1,1,1.1,dif==='easy'?1.8:1.3][g];
+ if(h==='track')return mode==='car'&&/^(impassable|very_horrible)$/.test(t.smoothness||'')?0:mode==='foot'?1.1:mode==='car'?rough:1;
+ if(h==='unclassified'||h==='service')return soft?1.25*rough:0;
  if(mode==='car')return 0;
  if(h==='path'||h==='bridleway'){
-  if(mode==='foot'){if(/alpine/.test(t.sac_scale||'')&&dif!=='hard')return 0;return t.colour||t['osmc:symbol']||t.trail_visibility==='excellent'?.9:1}
+  if(mode==='foot'){if(/alpine/.test(t.sac_scale||'')&&dif!=='hard')return 0;return t.trail_visibility==='excellent'?.95:1}
   const s=parseInt(t['mtb:scale']);if(s>=4&&dif!=='hard'||s>=2&&dif==='easy')return 0;return 1.05}
  if(h==='cycleway')return soft?1:0;
  if(h==='footway')return soft&&(mode==='foot'||/yes|designated/.test(t.bicycle||''))?1:0;
@@ -447,12 +457,12 @@ function build(d,o,elev,zones,fen){
  const node=(n,g)=>{let i=id.get(n);if(i===undefined){i=P.length;id.set(n,i);P.push([g.lon,g.lat]);Z.push(elev(g.lon,g.lat));A.push([]);bad.push(fen.shut.has(n)||use.some(z=>inZone(z,g.lon,g.lat)))}return i};
  const K={easy:[.05,14],mid:[.1,5],hard:[.25,3]}[o.dif];
  for(const w of d.elements){if(w.type!=='way'||!w.nodes||!w.tags?.highway||!w.geometry)continue;
-  let f=wayCost(w.tags,o.mode,o.dif),road=false;
+  let f=wayCost(w.tags,o.mode,o.dif,o.suv),road=false;
   if(!f){const acc=o.mode==='foot'?w.tags.foot:o.mode==='mtb'?w.tags.bicycle:w.tags.motor_vehicle;
    if(!o.conn||no(acc)||no(w.tags.access)||(o.mode==='car'?/^(track|path|footway|bridleway|cycleway|steps)$/:/^(steps|trunk|trunk_link)$/).test(w.tags.highway))continue;f=8;road=true}
   const one=o.mode==='car'&&w.tags.oneway==='yes';
   for(let i=1;i<w.nodes.length;i++){const g=w.geometry[i-1],h=w.geometry[i];if(!g||!h)continue;const a=node(w.nodes[i-1],g),b=node(w.nodes[i],h);if(a===b||bad[a]||bad[b]||fen.sec(P[a],P[b]))continue;
-   const l=hav(P[a],P[b]);if(cross(P[a],P[b],l))continue;const gr=Math.abs(Z[a]-Z[b])/Math.max(l,30)||0,c=l*f*(1+K[1]*Math.max(0,gr-K[0])),e=E.length;E.push({l,road});
+   const l=hav(P[a],P[b]);if(cross(P[a],P[b],l))continue;const gr=Math.abs(Z[a]-Z[b])/Math.max(l,30)||0,c=l*f*(1+K[1]*Math.max(0,gr-K[0])),e=E.length;E.push({l,road,t:w.tags});
    A[a].push([b,c,e]);if(!one)A[b].push([a,c,e])}}
  const C=new Int32Array(P.length).fill(-1),len=[];
  const U=A.map(()=>[]);A.forEach((x,a)=>x.forEach(([b])=>{U[a].push(b);U[b].push(a)}));
@@ -464,7 +474,7 @@ function astar(G,s,t,used,pen){
  const pop=()=>{const r=H[0],x=H.pop();if(H.length){let i=0;for(;;){let c=2*i+1;if(c>=H.length)break;if(c+1<H.length&&H[c+1][0]<H[c][0])c++;if(H[c][0]>=x[0])break;H[i]=H[c];i=c}H[i]=x}return r};
  D[s]=0;push(0,s);
  while(H.length){const v=pop()[1];if(v===t)break;if(done[v])continue;done[v]=1;
-  for(const[b,c,e]of G.A[v]){const d=D[v]+c*(used&&used.has(e)?pen:1);if(d<D[b]){D[b]=d;prev[b]=v;pe[b]=e;push(d+.89*hav(G.P[b],T),b)}}}
+  for(const[b,c,e]of G.A[v]){const d=D[v]+c*(used&&used.has(e)?pen:1);if(d<D[b]){D[b]=d;prev[b]=v;pe[b]=e;push(d+.8*hav(G.P[b],T),b)}}}
  if(s!==t&&prev[t]<0)return null;const N=[t],Es=[];for(let v=t;v!==s;v=prev[v]){Es.push(pe[v]);N.push(prev[v])}return{N:N.reverse(),E:Es.reverse()}}
 const SNAP=1500;
 function snap(G,pts,minLen){
@@ -477,13 +487,13 @@ function finish(G,N,E,zones){
  const raw=N.map(i=>G.Z[i]),has=raw.every(v=>!isNaN(v));
  const z=has?raw.map((_,i)=>{let a=0,w=0;for(let j=i;j>=0&&cum[i]-cum[j]<=40;j--){a+=raw[j];w++}for(let j=i+1;j<raw.length&&cum[j]-cum[i]<=40;j++){a+=raw[j];w++}return a/w}):null;
  const road=[];let rl=0;E.forEach((e,i)=>{if(G.E[e].road){road.push([c[i],c[i+1]]);rl+=G.E[e].l}});
- const seen=new Set;let rep=0;for(const e of E){if(seen.has(e))rep+=G.E[e].l;seen.add(e)}
- return{c,cum,z,len:cum.at(-1),road,rl,rep,E,zones:[...new Set(zones.filter(q=>!q.ab&&c.some(p=>inZone(q,p[0],p[1]))).map(q=>q.name))],ab:[...new Set(zones.filter(q=>q.ab&&c.some(p=>inZone(q,p[0],p[1]))).map(q=>q.ab))].sort(),...climb(z)}}
+ const seen=new Set,gr=[0,0,0,0,0,0],rels=new Map;let rep=0,mk=0;for(const e of E){const x=G.E[e],t=x.t;if(seen.has(e))rep+=x.l;seen.add(e);if(x.road)continue;if(isMarked(t,S.mode))mk+=x.l;if(/^(track|unclassified|service)$/.test(t.highway))gr[grade(t)]+=x.l;for(const i of t.rel||[])rels.set(i,(rels.get(i)||0)+x.l)}
+ return{mk,gr,rels:[...rels].sort((a,b)=>b[1]-a[1]).slice(0,6),c,cum,z,len:cum.at(-1),road,rl,rep,E,zones:[...new Set(zones.filter(q=>!q.ab&&c.some(p=>inZone(q,p[0],p[1]))).map(q=>q.name))],ab:[...new Set(zones.filter(q=>q.ab&&c.some(p=>inZone(q,p[0],p[1]))).map(q=>q.ab))].sort(),...climb(z)}}
 function climb(z){if(!z)return{up:null,down:null};let up=0,down=0,r=z[0];for(const v of z){if(v-r>=5){up+=v-r;r=v}else if(r-v>=5){down+=r-v;r=v}}return{up,down}}
 
 async function local(conn){
  if(!S.start)throw Error('חסרה נקודת מוצא. לחצו "מיקום נוכחי" או בחרו אותה במפה.');
- const o={ab:$('abx').checked,mode:S.mode,dif:$('dif').value,avoid:$('mil').checked,conn},km=Math.min(60,Math.max(1,+$('km').value||20));$('km').value=km;
+ const o={ab:$('abx').checked,mode:S.mode,suv:S.suv,dif:$('dif').value,avoid:$('mil').checked,conn},km=Math.min(60,Math.max(1,+$('km').value||20));$('km').value=km;
  const pts=S.dest?[S.start,S.dest]:[S.start],dist=S.dest?hav(S.start,S.dest):0;
  const pad=S.dest?Math.max(2500,dist*.3):Math.max(2000,km*1000*.42),la=pad/111320,lo=la/Math.cos(S.start[1]*rad);
  const bb=[Math.min(...pts.map(p=>p[1]))-la,Math.min(...pts.map(p=>p[0]))-lo,Math.max(...pts.map(p=>p[1]))+la,Math.max(...pts.map(p=>p[0]))+lo];
@@ -511,11 +521,11 @@ async function local(conn){
     const used=new Set;let N=[s],E=[],at=s,ok=true;for(const t of[u,v,s]){const p=astar(G,at,t,used,4);if(!p){ok=false;break}p.E.forEach(e=>used.add(e));N=N.concat(p.N.slice(1));E=E.concat(p.E);at=t}
     if(!ok)continue;
     for(let i=1;i<E.length;){if(E[i]===E[i-1]){E.splice(i-1,2);N.splice(i,2);i=Math.max(1,i-1)}else i++} /* cut dead-end spurs */
-    if(E.length<3)continue;const r=finish(G,N,E,zones);r.score=Math.abs(r.len-L)/L+1.2*r.rep/r.len+2*r.rl/r.len;cand.push(r)}await tick()}
+    if(E.length<3)continue;const r=finish(G,N,E,zones);r.score=Math.abs(r.len-L)/L+1.2*r.rep/r.len+2*r.rl/r.len-.25*r.mk/r.len;cand.push(r)}await tick()}
   if(S.want.size)try{await loadStops();for(const r of cand)for(const k of S.want){const b=nearLine(r,ST[k].k,700).reduce((m,p)=>Math.max(m,rateStop(p,r,.5,k)),-1);r.score-=b>-.9?.15+.12*Math.max(0,b):0}}catch{}
   cand.sort((a,b)=>a.score-b.score);for(const r of cand)if(out.length<3&&out.every(q=>over(q,r)<.6))out.push(r);
   if(!out.length)throw NP('לא נמצא מסלול מעגלי מכאן. נסו אורך אחר או נקודת מוצא קרובה לשבילים.')}
- for(const r of out){r.gaps=sn.map((x,i)=>({d:x.d,c:[pts[i],G.P[x.n]]}));r.inside=inside;r.fences=r.c.reduce((n,p,i)=>n+(i&&fen.oth(r.c[i-1],p)?1:0),0);r.near=fen.all.some(g=>g.some(q=>Math.abs(q[1]-r.c[0][1])<.6&&r.c.some((p,i)=>i%8===0&&Math.abs(p[1]-q[1])<.006&&Math.abs(p[0]-q[0])<.007)));r.own=!!d.own;r.miss=d.miss;r.mode=o.mode;r.target=S.dest?0:km*1000}
+ for(const r of out){r.gaps=sn.map((x,i)=>({d:x.d,c:[pts[i],G.P[x.n]]}));r.inside=inside;r.fences=r.c.reduce((n,p,i)=>n+(i&&fen.oth(r.c[i-1],p)?1:0),0);r.near=fen.all.some(g=>g.some(q=>Math.abs(q[1]-r.c[0][1])<.6&&r.c.some((p,i)=>i%8===0&&Math.abs(p[1]-q[1])<.006&&Math.abs(p[0]-q[0])<.007)));r.own=!!d.own;r.miss=d.miss;r.mode=o.mode;r.suv=o.suv;r.target=S.dest?0:km*1000}
  return out}
 const NP=t=>Object.assign(Error(t),{np:1});
 
@@ -523,43 +533,45 @@ const NP=t=>Object.assign(Error(t),{np:1});
 let NET=null;
 async function loadNet(){if(NET)return NET;const j=await dj('net'),acc=v=>{let a=0;return Int32Array.from(v,x=>a+=x)},la=acc(j.la),lo=acc(j.lo),a=acc(j.a),b=Int32Array.from(j.b,(x,i)=>a[i]+x),n=la.length,m=a.length,at=new Int32Array(n+1);
  for(let i=0;i<m;i++){at[a[i]+1]++;at[b[i]+1]++}for(let i=0;i<n;i++)at[i+1]+=at[i];const pos=at.slice(),ad=new Int32Array(2*m);for(let i=0;i<m;i++){ad[pos[a[i]]++]=i;ad[pos[b[i]]++]=i}
- delete DT.net;return NET={la,lo,a,b,l:Int32Array.from(j.l),f:Uint8Array.from(j.f),c:Uint8Array.from(j.c),at,ad,n,s:j.s}}
-/* flags: 1 road, 2 military, 4 area A, 8 area B, 16 one way */
+ delete DT.net;return NET={la,lo,a,b,l:Int32Array.from(j.l),f:Uint16Array.from(j.f),c:Uint8Array.from(j.c),at,ad,n,s:j.s}}
+/* flags: 1 road, 2 military, 4 area A, 8 area B, 16 one way, 32 marked; from 64 up: road grade 0-5 */
+const sRough=(f,o)=>!o.suv||f&1?1:[1.15,1,1,1.5,0,0][f>>6&7];
 function netPath(N,from,to,o,rf,used){
- const ban=(o.ab?12:0),D=new Float64Array(N.n).fill(Infinity),pe=new Int32Array(N.n).fill(-1),done=new Uint8Array(N.n),H=[],goal=new Map(to.map(x=>[x.n,x.d])),T=[N.lo[to[0].n]/1e6,N.la[to[0].n]/1e6],cs=Math.cos(T[1]*rad)*111320,h=v=>Math.max(0,.95*Math.hypot((N.lo[v]/1e6-T[0])*cs,(N.la[v]/1e6-T[1])*111000)-9000);
+ const ban=(o.ab?12:0),D=new Float64Array(N.n).fill(Infinity),pe=new Int32Array(N.n).fill(-1),done=new Uint8Array(N.n),H=[],goal=new Map(to.map(x=>[x.n,x.d])),T=[N.lo[to[0].n]/1e6,N.la[to[0].n]/1e6],cs=Math.cos(T[1]*rad)*111320,h=v=>Math.max(0,.87*Math.hypot((N.lo[v]/1e6-T[0])*cs,(N.la[v]/1e6-T[1])*111000)-9000);
  const push=(k,v)=>{let i=H.length;H.push([k,v]);while(i){const p=(i-1)>>1;if(H[p][0]<=k)break;H[i]=H[p];i=p}H[i]=[k,v]},pop=()=>{const r=H[0],x=H.pop();if(H.length){let i=0;for(;;){let c=2*i+1;if(c>=H.length)break;if(c+1<H.length&&H[c+1][0]<H[c][0])c++;if(H[c][0]>=x[0])break;H[i]=H[c];i=c}H[i]=x}return r};
  for(const x of from){D[x.n]=x.d*rf;push(D[x.n]+h(x.n),x.n)}
  let best=Infinity,end=-1;
  while(H.length){const[k,v]=pop();if(k>=best)break;if(done[v])continue;done[v]=1;if(goal.has(v)){const t=D[v]+goal.get(v)*rf;if(t<best){best=t;end=v}}
-  for(let q=N.at[v];q<N.at[v+1];q++){const e=N.ad[q],f=N.f[e];if(f&ban||(f&2&&!(f&1)&&o.avoid))continue;const w=N.a[e]===v?N.b[e]:N.a[e];if(f&16&&N.a[e]!==v)continue;
-   const d=D[v]+N.l[e]*N.c[e]/10*(f&1?rf:1)*(used?.has(e)?1.6:1);if(d<D[w]){D[w]=d;pe[w]=e;push(d+h(w),w)}}}
+  for(let q=N.at[v];q<N.at[v+1];q++){const e=N.ad[q],f=N.f[e];if(f&ban||(f&2&&!(f&1)&&o.avoid))continue;const w=N.a[e]===v?N.b[e]:N.a[e];if(f&16&&N.a[e]!==v)continue;const sr=sRough(f,o);if(!sr)continue;
+   const d=D[v]+N.l[e]*N.c[e]/10*sr*(f&1?rf:1)*(used?.has(e)?1.6:1);if(d<D[w]){D[w]=d;pe[w]=e;push(d+h(w),w)}}}
  if(end<0)return null;const E=[];let v=end;while(pe[v]>=0){const e=pe[v],u=N.a[e]===v?N.b[e]:N.a[e];E.push([e,N.a[e]===u]);v=u}return{E:E.reverse(),s:v,t:end}}
 const netNear=(N,p,o)=>{const cs=Math.cos(p[1]*rad)*111320,L=[];for(let i=0;i<N.n;i++){const y=(N.la[i]/1e6-p[1])*111000;if(y>9000||y<-9000)continue;const d=Math.hypot((N.lo[i]/1e6-p[0])*cs,y);if(d<9000)L.push({n:i,d})}L.sort((a,b)=>a.d-b.d);
- const ok=x=>{for(let q=N.at[x.n];q<N.at[x.n+1];q++){const f=N.f[N.ad[q]];if(!(o.ab&&f&12)&&!(f&2&&!(f&1)&&o.avoid))return true}return false};return L.filter(ok).slice(0,60)};
+ const ok=x=>{for(let q=N.at[x.n];q<N.at[x.n+1];q++){const f=N.f[N.ad[q]];if(!(o.ab&&f&12)&&!(f&2&&!(f&1)&&o.avoid)&&sRough(f,o))return true}return false};return L.filter(ok).slice(0,60)};
 /* heights only along the line, not for the whole rectangle */
 async function lineElev(c){let z=12,K;for(;;z--){K=new Set(c.map(p=>Math.floor(tx(p[0],z))+'/'+Math.floor(ty(p[1],z))));if(K.size<=90||z<9)break}
  const T={},Q=[...K];await Promise.all(Array.from({length:8},async()=>{for(let k;k=Q.shift();){const[x,y]=k.split('/');T[k]=await loadTile(z,+x,+y)}}));
  return c.map(p=>{const X=tx(p[0],z)*256,Y=ty(p[1],z)*256,d=T[(X>>8)+'/'+(Y>>8)];if(!d)return NaN;const x=Math.min(254,X&255),y=Math.min(254,Y&255),u=Math.min(1,X-Math.floor(X/256)*256-x),v=Math.min(1,Y-Math.floor(Y/256)*256-y),g=(a,b)=>{const i=(b*256+a)*4;return d[i]*256+d[i+1]+d[i+2]/256-32768};return(g(x,y)*(1-u)+g(x+1,y)*u)*(1-v)+(g(x,y+1)*(1-u)+g(x+1,y+1)*u)*v})}
 /* from the exact point to the network, by whatever trail or road is there */
-async function link(p,q,o,sig){if(hav(p,q)<40)return{c:[p,q],road:[]};try{const la=Math.max(1500,hav(p,q)*.5)/111320,lo=la/Math.cos(p[1]*rad),bb=[Math.min(p[1],q[1])-la,Math.min(p[0],q[0])-lo,Math.max(p[1],q[1])+la,Math.max(p[0],q[0])+lo],d=await trails(bb,true,[p,q],sig),Z=zonesOf(d),G=build(d,{...o,conn:true},()=>0,Z,fencesOf(d)),sn=snap(G,[p,q],0);if(!sn)return null;const r=astar(G,sn[0].n,sn[1].n);if(!r)return null;const f=finish(G,r.N,r.E,[]);return{c:f.c,road:f.road,gap:sn[0].d,far:sn[1].d}}catch(e){if(sig.aborted)throw e;return null}}
+async function link(p,q,o,sig){if(hav(p,q)<40)return{c:[p,q],road:[]};try{const la=Math.max(1500,hav(p,q)*.5)/111320,lo=la/Math.cos(p[1]*rad),bb=[Math.min(p[1],q[1])-la,Math.min(p[0],q[0])-lo,Math.max(p[1],q[1])+la,Math.max(p[0],q[0])+lo],d=await trails(bb,true,[p,q],sig),Z=zonesOf(d),G=build(d,{...o,conn:true},()=>0,Z,fencesOf(d)),sn=snap(G,[p,q],0);if(!sn)return null;const r=astar(G,sn[0].n,sn[1].n);if(!r)return null;const f=finish(G,r.N,r.E,[]);return{c:f.c,mk:f.mk,gr:f.gr,road:f.road,gap:sn[0].d,far:sn[1].d}}catch(e){if(sig.aborted)throw e;return null}}
+const smooth=(z,u,q)=>z.every(Number.isFinite)?z.map((_,i)=>{let a=0,w=0;for(let j=i;j>=0&&u[i]-u[j]<=q;j--){a+=z[j];w++}for(let j=i+1;j<z.length&&u[j]-u[i]<=q;j++){a+=z[j];w++}return a/w}):null;
 async function longPlan(){
- job=new AbortController;const sig=job.signal;$('stop').hidden=false;const o={ab:$('abx').checked,mode:S.mode,dif:$('dif').value,avoid:$('mil').checked};
+ job=new AbortController;const sig=job.signal;$('stop').hidden=false;const o={ab:$('abx').checked,mode:S.mode,suv:S.suv&&S.mode==='car',dif:$('dif').value,avoid:$('mil').checked};
  say('מסלול ארוך: טוען את רשת דרכי השטח של כל הארץ…');let N;try{N=await loadNet()}catch{throw Error(navigator.onLine?'רשת הדרכים לא נטענה. נסו שוב.':'מסלול ארוך אפשר לתכנן רק כשיש רשת. מסלול ששמרתם ב"המסלולים שלי" ייפתח גם בלי רשת.')}
  if(sig.aborted)throw Error('עצרתי.');const A=netNear(N,S.start,o),B=netNear(N,S.dest,o);
  if(!A.length||!B.length)throw Error(`לא מצאתי דרך לרכב עד 9 ק"מ מ${A.length?'היעד':'המוצא'}. בחרו נקודה אחרת.`);
  say('מחשב מסלול ארוך בשטח…');await tick();const found=[],used=new Set;
  for(const rf of[6,6,2.5]){const p=netPath(N,A,B,o,rf,rf===6&&found.length?used:null);if(p&&p.E.length){const k=new Set(p.E.map(x=>x[0]));if(found.every(q=>{let l=0,t=0;for(const e of k){t+=N.l[e];if(q.k.has(e))l+=N.l[e]}return l/t<.8}))found.push({...p,k});k.forEach(e=>used.add(e))}await tick();if(sig.aborted)throw Error('עצרתי.')}
- if(!found.length)throw Error('אין דרך רציפה לרכב בין הנקודות בלי לעבור בשטחים החסומים. נסו להזיז את היעד או לבטל אחד מסימוני העקיפה למטה.');
+ if(!found.length)throw Error('אין דרך רציפה לרכב בין הנקודות בלי לעבור בשטחים החסומים. נסו להזיז את היעד או לבטל אחד מסימוני העקיפה למטה'+(o.suv?', או לבחור רכב 4×4: חלק מהדרכים קשות מדי ל-SUV.':'.'));
  say('מביא את תוואי הדרך והגבהים…');const ids=new Set(found.flatMap(p=>p.E.map(x=>Math.floor(x[0]/N.s)))),Gm={};{const Q=[...ids];await Promise.all(Array.from({length:8},async()=>{for(let k;(k=Q.shift())!==undefined;){Gm[k]=await dj('g/'+k);if(sig.aborted)throw Error('עצרתי.')}}))}
  const out=[],ll=n=>[N.lo[n]/1e6,N.la[n]/1e6];
- for(const p of found){const c=[],road=[],ab=new Set;let mil=0,rl=0;const add=(g,isR)=>{if(c.length&&g.length&&hav(c.at(-1),g[0])<1)g=g.slice(1);const at=c.length;c.push(...g);if(isR)road.push(c.slice(Math.max(0,at-1)))};
+ for(const p of found){const c=[],road=[],ab=new Set,gr=[0,0,0,0,0,0];let mil=0,rl=0,mk=0;const sum=x=>{mk+=x.mk||0;x.gr?.forEach((v,i)=>gr[i]+=v)};const add=(g,isR)=>{if(c.length&&g.length&&hav(c.at(-1),g[0])<1)g=g.slice(1);const at=c.length;c.push(...g);if(isR)road.push(c.slice(Math.max(0,at-1)))};
   const h=await link(S.start,ll(p.s),o,sig),t=await link(ll(p.t),S.dest,o,sig),gaps=[];
-  if(h){add(h.c);road.push(...h.road);gaps.push({d:h.gap||0,c:[S.start,h.c[0]]})}else gaps.push({d:hav(S.start,ll(p.s)),c:[S.start,ll(p.s)]});
-  for(const[e,fw]of p.E){const g=un(Gm[Math.floor(e/N.s)][e%N.s]).map(q=>[q.lon,q.lat]);if(!fw)g.reverse();const f=N.f[e];add(g,f&1);if(f&2)mil+=N.l[e];if(f&4)ab.add('A');if(f&8)ab.add('B')}
-  if(t){add(t.c);road.push(...t.road);gaps.push({d:t.far||0,c:[S.dest,t.c.at(-1)]})}else gaps.push({d:hav(S.dest,ll(p.t)),c:[S.dest,ll(p.t)]});
-  let z=await lineElev(c);const R=fromPts(c,null,o.mode);if(z.every(Number.isFinite)){const u=R.cum;z=z.map((_,i)=>{let a=0,w=0;for(let j=i;j>=0&&u[i]-u[j]<=90;j--){a+=z[j];w++}for(let j=i+1;j<z.length&&u[j]-u[i]<=90;j++){a+=z[j];w++}return a/w})}else z=null;
+  if(h){sum(h);add(h.c);road.push(...h.road);gaps.push({d:h.gap||0,c:[S.start,h.c[0]]})}else gaps.push({d:hav(S.start,ll(p.s)),c:[S.start,ll(p.s)]});
+  for(const[e,fw]of p.E){const g=un(Gm[Math.floor(e/N.s)][e%N.s]).map(q=>[q.lon,q.lat]);if(!fw)g.reverse();const f=N.f[e];add(g,f&1);if(!(f&1)){gr[f>>6&7]+=N.l[e];if(f&32)mk+=N.l[e]}if(f&2)mil+=N.l[e];if(f&4)ab.add('A');if(f&8)ab.add('B')}
+  if(t){sum(t);add(t.c);road.push(...t.road);gaps.push({d:t.far||0,c:[S.dest,t.c.at(-1)]})}else gaps.push({d:hav(S.dest,ll(p.t)),c:[S.dest,ll(p.t)]});
+  let z=await lineElev(c);const R=fromPts(c,null,o.mode);z=smooth(z,R.cum,90);
   for(const g of road)for(let i=1;i<g.length;i++)rl+=hav(g[i-1],g[i]);
-  out.push({...R,z,...climb(z),road,rl,ab:[...ab].sort(),mil,gaps,long:true,own:true,E:[]})}
+  out.push({...R,z,...climb(z),road,rl,ab:[...ab].sort(),mil,gaps,mk,gr,suv:o.suv,long:true,own:true,E:[]})}
  return out}
 
 /* ---------- stops along the route ---------- */
@@ -587,7 +599,7 @@ function drawStops(){const r=cur();S.sm?.forEach(m=>m.remove());S.sm=[];const B=
 async function viaStop(out,want){
  const k=[...S.want].find(k=>out.every(r=>r.nostop?.includes(k)));if(!k||!S.dest||out[0].long)return null;const r=out[0],C=nearLine(r,ST[k].k,Math.min(6000,Math.max(1500,r.len*.3))).filter(p=>!($('abx').checked&&inAB(p.ll))).map(p=>({...p,s:rateStop({...p,d:p.d/5},r,.5,k)})).sort((a,b)=>b.s-a.s).slice(0,3),A=S.start,B=S.dest;
  for(const p of C)try{S.dest=p.ll;const x=(await local(true))[0];S.dest=B;S.start=p.ll;const y=(await local(true))[0];S.start=A;if(x.gaps[1].d>500||y.gaps[0].d>500)continue;const c=[...x.c,...y.c],R=fromPts(c,null,r.mode),z=x.z&&y.z?[...x.z,...y.z]:null;
-   return{...y,...R,z,...climb(z),road:[...x.road,...y.road],rl:x.rl+y.rl,ab:[...new Set([...x.ab,...y.ab])],zones:[...new Set([...x.zones,...y.zones])],fences:x.fences+y.fences,near:x.near||y.near,gaps:[x.gaps[0],y.gaps[1]],E:[]}}catch(e){if(!e.np)throw e}finally{S.start=A;S.dest=B}
+   return{...y,...R,z,...climb(z),road:[...x.road,...y.road],rl:x.rl+y.rl,ab:[...new Set([...x.ab,...y.ab])],zones:[...new Set([...x.zones,...y.zones])],fences:x.fences+y.fences,near:x.near||y.near,gaps:[x.gaps[0],y.gaps[1]],mk:x.mk+y.mk,gr:x.gr.map((v,i)=>v+y.gr[i]),rels:[...x.rels,...y.rels],E:[]}}catch(e){if(!e.np)throw e}finally{S.start=A;S.dest=B}
  return null}
 
 /* picks what is needed by itself: trails only, then short road links, then the country network */
@@ -598,22 +610,32 @@ async function plan(){
  else{let err;try{out=await local(want)}catch(e){if(!e.np)throw e;err=e}
   if(!want&&(err||gap(out[0])>300))try{const b=await local(true);if(err){out=b;note=' לא היה רצף בשטח, אז הוספתי קטעי כביש (בצהוב).'}else if(gap(b[0])<gap(out[0])-200){out=[...b.slice(0,2),...out].slice(0,3);note=' הראשון מתחיל קרוב יותר אליכם, עם קטעי כביש (בצהוב).'}}catch(e){if(!e.np)throw e;if(err)err=e}
   if(!out&&S.dest&&S.mode==='car')try{out=await longPlan();note=' נדרשה עקיפה ארוכה יותר, עם קטעי כביש (בצהוב).'}catch(e){if(/עצרתי/.test(e.message))throw e}
-  if(!out)throw err}
+  if(!out){if(S.suv&&S.mode==='car')err.message+=' ייתכן שהדרכים קשות מדי ל-SUV; אפשר לנסות "רכב 4×4".';throw err}}
  await addStops(out);
  if(S.want.size&&out[0].nostop.length){const v=await viaStop(out);if(v){await addStops([v]);if(v.nostop.length<out[0].nostop.length){out=[v,...out].slice(0,3);note+=' הראשון עובר דרך מקום עצירה מתאים.'}}}
  if(S.want.size){const v=r=>r.nostop.length*.4+(r.target?Math.abs(r.len-r.target)/r.target:0)+(gap(r)>300?.45:0);out.sort((a,b)=>v(a)-v(b))}
- if(!S.want.size&&out[0].target)out.sort((a,b)=>Math.abs(a.len-a.target)/a.target+(gap(a)>300?.45:0)-Math.abs(b.len-b.target)/b.target-(gap(b)>300?.45:0));
+ if(!S.want.size&&out[0].target){const v=r=>Math.abs(r.len-r.target)/r.target+(gap(r)>300?.45:0)+(.8*r.rl-.15*r.mk)/r.len;out.sort((a,b)=>v(a)-v(b))}
  S.alts=out;show(0,true);say((out.length>1?`מצאתי ${out.length} מסלולים. הראשון הוא המתאים ביותר.`:'מצאתי מסלול.')+note)}
 
 /* ---------- result ---------- */
 const cur=()=>S.alts[S.cur];
+/* WGS84 to the Israeli grid (ITM), good to a few tens of metres: enough to centre a map */
+function itm([lon,lat]){const a=6378137,f=1/298.257222101,e2=f*(2-f),k=1.0000067,n2=e2/(1-e2),M=p=>a*((1-e2/4-3*e2**2/64-5*e2**3/256)*p-(3*e2/8+3*e2**2/32+45*e2**3/1024)*Math.sin(2*p)+(15*e2**2/256+45*e2**3/1024)*Math.sin(4*p)-35*e2**3/3072*Math.sin(6*p)),p=lat*rad,s=Math.sin(p),c=Math.cos(p),T=Math.tan(p)**2,C=n2*c*c,A=(lon-35.2045169444444)*rad*c,N=a/Math.sqrt(1-e2*s*s);
+ return[219529.584+k*N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*n2)*A**5/120),626907.39+k*(M(p)-M(31.7343936111111*rad)+N*Math.tan(p)*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*n2)*A**6/720))].map(Math.round)}
+function drawWay(r){
+ const W=$('way'),P=[];W.replaceChildren();const mid=r.c[r.c.length>>1];$('gov').href=`https://www.govmap.gov.il/?c=${itm(mid).join()}&z=${r.len>60000?4:r.len>15000?5:6}&lay=254620`;
+ if(r.title)P.push(el('b',r.title));if(r.sub)P.push(el('span',r.sub));
+ if(r.mk>50&&!r.trail)P.push(el('span',`על שבילים מסומנים: ${kmf(r.mk)} (${Math.round(r.mk/r.len*100)}%)`));
+ if(r.mode==='car'&&r.gr){const g=r.gr,L=[[g[1]+g[2],'קלה'],[g[3],'דורשת 4×4'],[g[4]+g[5],'קשה'],[g[0],'לא רשום']].filter(x=>x[0]>50);if(L.length)P.push(el('span','דרכי העפר: '+L.map(x=>x[1]+' '+kmf(x[0])).join(' · ')))}
+ W.append(...P);
+ if(r.rels?.length)loadTrails().then(()=>{if(cur()!==r)return;const T=r.rels.filter(x=>x[1]>400&&TR.by.has(x[0])).slice(0,3);if(!T.length)return;const d=el('div',null,'row');for(const[i,l]of T){const t=TR.by.get(i);d.append(btn(`${t.n} · ${kmf(l)}`,()=>trailSheet([t])))}W.append(el('span','עובר גם על:'),d)}).catch(()=>{})}
 function show(i,fit){
  S.cur=i;const r=cur();$('res').hidden=false;
- $('alts').innerHTML=S.alts.length>1?S.alts.map((a,k)=>`<button class="x" data-a="${k}" aria-pressed="${k===i}">מסלול ${k+1}: ${kmf(a.len)}${a.rl>a.len*.02?` (${Math.round(a.rl/a.len*100)}% כביש)`:''}</button>`).join(''):'';
+ $('alts').innerHTML=S.alts.length>1?S.alts.map((a,k)=>`<button class="x" data-a="${k}" aria-pressed="${k===i}">${a.trail?'חלק':'מסלול'} ${k+1}: ${kmf(a.len)}${a.rl>a.len*.02?` (${Math.round(a.rl/a.len*100)}% כביש)`:''}</button>`).join(''):'';
  $('alts').querySelectorAll('button').forEach(b=>b.onclick=()=>show(+b.dataset.a,true));
  const v={foot:4,mtb:11,car:14}[r.mode]||4,h=r.len/1000/v+(r.mode==='car'?0:(r.up||0)/(r.mode==='mtb'?700:600)),mn=Math.max(5,Math.round(h*12)*5);
  $('stats').innerHTML=[[(r.len/1000).toFixed(1),'ק"מ'],[r.up==null?'?':Math.round(r.up),'מ׳ עלייה'],[r.down==null?'?':Math.round(r.down),'מ׳ ירידה'],[Math.floor(mn/60)+':'+String(mn%60).padStart(2,'0'),'שעות, הערכה']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
- const w=[];if(r.inside?.length)w.push('המוצא או היעד נמצאים בתוך שטח צבאי: '+[...new Set(r.inside)].join(', ')+'. נדרש תיאום.');
+ drawWay(r);const w=[];if(r.note)w.push(...r.note);if(r.inside?.length)w.push('המוצא או היעד נמצאים בתוך שטח צבאי: '+[...new Set(r.inside)].join(', ')+'. נדרש תיאום.');
  if(r.zones?.length)w.push('המסלול עובר בשטח צבאי: '+r.zones.join(', ')+'. נדרש תיאום.');
  if(r.ab?.length)w.push(`המסלול נכנס לשטח ${r.ab.join(' ו-')}. ודאו שהכניסה מותרת לכם.`);
  if(r.near)w.push('המסלול עובר ליד גדר ההפרדה או הגבול. הוא לא חוצה אותה לפי המפה, אבל ייתכנו דרכי ביטחון סגורות.');
@@ -622,6 +644,7 @@ function show(i,fit){
  if(r.miss)w.push('חלק מהאזור לא שמור בטלפון, ולכן ייתכן שחסרים שבילים. תכננו שוב כשיש רשת.');
  if(r.own===false)w.push('הנתונים המקומיים לא נטענו, ולכן שטחי A ו-B לא נבדקו במסלול הזה.');
  if(r.fences)w.push(`המסלול חוצה גדר ב-${r.fences} מקומות. ייתכן שיש שם שער נעול.`);
+ if(r.mode==='car'&&r.gr){const all=r.gr.reduce((a,b)=>a+b,0);if(r.gr[0]>all*.5&&r.gr[0]>1000)w.push(`ב-${kmf(r.gr[0])} מדרכי העפר לא רשום במפה עד כמה הדרך קשה${r.suv?', וב-SUV זה חשוב במיוחד':''}. התקדמו בזהירות ואל תצאו ברכב יחיד.`)}
  if(r.rl>0)w.push(`${kmf(r.rl)} מהמסלול הם כביש (בצהוב).`);
  r.gaps?.forEach((g,k)=>{if(g.d>60)w[g.d>300?'unshift':'push'](`${kmf(g.d)} בין ${k?'היעד':'המוצא'} לשביל הקרוב, לא כלול במסלול.`)});
  if(r.target&&Math.abs(r.len-r.target)/r.target>.2)w.push(`לא נמצא מעגל קרוב יותר ל-${r.target/1000} ק"מ.`);
@@ -674,7 +697,7 @@ $('fs').oninput=()=>{F.d=$('fs').value/1000*F.r.len;frame(true);if(!F.play)$('fp
 $('fx').onclick=()=>{cancelAnimationFrame(F.raf);const was=F.was,wl=F.lay;F=null;setLayer(wl);document.body.classList.remove('flying');$('fly').hidden=true;mark('f',null);set3(was);map.jumpTo({pitch:was?60:0,bearing:0});show(S.cur,true)};
 
 /* ---------- GPX ---------- */
-function gpxText(r){const n='מסלול שטח '+(r.len/1000).toFixed(1)+' ק"מ';
+function gpxText(r){const n=r.title||'מסלול שטח '+(r.len/1000).toFixed(1)+' ק"מ';
  return`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Offroad Navigator" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${esc(n)}</name><copyright author="OpenStreetMap contributors"><license>https://www.openstreetmap.org/copyright</license></copyright></metadata>\n`+
  [...S.wpts,...(r.stops||[]).map(x=>{const p=stopOf(x);return{ll:p.ll,name:'עצירה: '+stopName(p)}})].map(w=>`<wpt lat="${w.ll[1].toFixed(6)}" lon="${w.ll[0].toFixed(6)}"><name>${esc(w.name)}</name></wpt>\n`).join('')+
  `<trk><name>${esc(n)}</name><trkseg>\n`+r.c.map((p,i)=>`<trkpt lat="${p[1].toFixed(6)}" lon="${p[0].toFixed(6)}">${r.z?`<ele>${r.z[i].toFixed(1)}</ele>`:''}</trkpt>`).join('\n')+'\n</trkseg></trk>\n</gpx>\n'}
@@ -710,7 +733,7 @@ async function loadOv(){
  const dy=(w[2]-w[0])*.25,dx=(w[3]-w[1])*.25,bb=[w[0]-dy,w[1]-dx,w[2]+dy,w[3]+dx],b=bb.map(x=>x.toFixed(5)).join();ov.ab?.abort();const ab=ov.ab=new AbortController;ovs('טוען שבילים…');
  try{const d=await own(bb,false,[]).then(d=>({elements:d.elements.filter(e=>e.type==='node'?(!e.tags.barrier||/gate|block|jersey|bollard_lift/.test(e.tags.barrier)&&(no(e.tags.access)||e.tags.locked==='yes'||map.getZoom()>14.5)):e.type==='way'&&/^(track|path|bridleway)$/.test(e.tags?.highway||''))})).catch(()=>null)||await ovp(`[out:json][timeout:40];way[highway~"^(track|path|bridleway)$"](${b});out tags geom qt;(nwr[natural~"^(spring|cave_entrance|peak)$"](${b});nwr[tourism~"^(viewpoint|attraction|camp_site|picnic_site)$"](${b});nwr[historic](${b});node[man_made~"^(cistern|water_well)$"](${b});node[amenity=drinking_water](${b});node[barrier~"^(gate|lift_gate|swing_gate|block|jersey_barrier)$"](${b}););out tags center 250;`,ab.signal);
   if(!ov.on||ab!==ov.ab)return;ov.bb=bb;const C={red:'#d01414',blue:'#1457d9',green:'#118a2e',black:'#111',orange:'#e87400',purple:'#7a1fa2'},ways=d.elements.filter(e=>e.type==='way'&&e.geometry&&/^(track|path|bridleway)$/.test(e.tags?.highway||''));
-  map.getSource('trails').setData(fc(ways.map(e=>{const c=C[e.tags.colour]||C[(e.tags['osmc:symbol']||'').split(':')[0]];return line(e.geometry.filter(Boolean).map(p=>[p.lon,p.lat]),{k:c?'marked':e.tags.highway==='track'?'track':'path',c:c||'#000'})})));
+  map.getSource('trails').setData(fc(ways.map(e=>{const c=C[e.tags.colour]||C[(e.tags['osmc:symbol']||'').split(':')[0]];return line(e.geometry.filter(Boolean).map(p=>[p.lon,p.lat]),{k:c?'marked':e.tags.highway==='track'?'track':'path',c:c||'#000',h:e.tags.highway,g:grade(e.tags),r:(e.tags.rel||[]).join()})})));
   const ws=new Set(ways),cc=map.getCenter(),pts=d.elements.filter(e=>!ws.has(e)).map(e=>[Math.abs((e.lat??e.center?.lat)-cc.lat)+Math.abs((e.lon??e.center?.lon)-cc.lng),e]).sort((a,b)=>a[0]-b[0]).slice(0,250).map(x=>x[1]);drawPoi(pts);ovs(`${ways.length} שבילים, ${pts.length} אתרים`)}
  catch(e){if(e.name!=='AbortError'&&ab===ov.ab)ovs('שרת השבילים עמוס. כבו והדליקו שוב בעוד דקה.')}}
 map.on('moveend',()=>{if(ov.on&&!F&&watch===null){clearTimeout(ov.t);ov.t=setTimeout(loadOv,900)}});
@@ -755,12 +778,46 @@ const btn=(t,f,c)=>{const b=el('button',t,c);b.onclick=f;return b},rowOf=(...b)=
 const dstr=t=>new Date(t).toLocaleDateString('he-IL',{day:'numeric',month:'numeric',year:'2-digit'})+' '+new Date(t).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
 const modeN={foot:'הליכה',mtb:'אופניים',car:'רכב 4×4'};
 
+/* ---------- marked trails: the ready-made routes in the map ---------- */
+let TR=null;
+async function loadTrails(){if(TR)return TR;const j=await dj('routes'),L=j.r.map((x,i)=>({i,id:x[0],n:x[1],k:x[2],col:x[3],near:x[4],len:x[5],dirt:x[6],car:x[7],fl:x[8],ll:[x[10]/1e5,x[9]/1e5],bb:x[11],op:x[12],parts:x[13],own:x[14]}));return TR={s:j.s,L,by:new Map(L.map(t=>[t.id,t]))}}
+const TK={h:'הליכה',m:'סינגל',b:'אופניים',c:'רכב',e:'רכיבה על סוסים'},TC2={red:'#d01414',blue:'#1457d9',green:'#118a2e',black:'#111',orange:'#e87400',purple:'#7a1fa2',white:'#fff',yellow:'#f2c400',brown:'#7a4a1e'},OP={itc:'הוועדה לשבילי ישראל',kkl:'קק"ל',rtg:'רשות הטבע והגנים'};
+const GN=['לא רשום במפה עד כמה הדרך קשה','דרך עפר טובה','דרך עפר לרוב כלי הרכב','דרך עפר שדורשת הנעה כפולה','דרך קשה, לרכב שטח גבוה','דרך קשה מאוד, לרכב שטח מאובזר'];
+const trailInfo=t=>[TK[t.k],kmf(t.len),t.car>=90?'פתוח לרכב לפי המפה':t.car>=50?`${t.car}% פתוח לרכב`:'',OP[t.op.toLowerCase()]||t.op,t.own&&t.near&&'ליד '+t.near].filter(Boolean).join(' · ');
+const trailFlags=t=>[t.fl&2&&'שטח A',t.fl&4&&'שטח B',t.fl&8&&'שטח צבאי',t.fl&1&&'גדר ההפרדה'].filter(Boolean);
+async function openTrail(t){
+ $('sheet').hidden=true;$('undo').hidden=true;if(watch!==null)endNav();say('טוען את '+t.n+'…');let P;
+ try{await ready;P=(await dj('m/'+Math.floor(t.i/TR.s)))[t.i%TR.s].map(f=>un(f).map(q=>[q.lon,q.lat]))}catch{return say(navigator.onLine?'המסלול לא נטען. נסו שוב.':'המסלול הזה לא שמור בטלפון. פתחו אותו כשיש רשת, ושמרו ב"המסלולים שלי".',1)}
+ const me=qFrom(),mode=/[mb]/.test(t.k)?'mtb':S.mode==='car'&&t.car>=90||t.k==='c'?'car':'foot',fl=trailFlags(t),note=[];
+ if(fl.length)note.push(`לפי המפה המסלול נכנס ל${fl.join(', ')} או נוגע בו. אל תיכנסו בלי לבדוק שמותר.`);
+ if(S.mode==='car'&&t.car<90)note.push(t.car<5?'זה שביל הליכה או אופניים, לא לרכב.':`רק ${t.car}% ממנו פתוח לרכב לפי המפה. השאר שביל הליכה או אופניים.`);
+ if(P.length>1)note.push(`במפה המסלול מחולק ל-${P.length} חלקים שלא מחוברים ביניהם. כל חלק מוצג לבד.`);
+ const out=[];for(const[k,c]of P.slice(0,12).entries()){if(mode!=='mtb'&&hav(c[0],c.at(-1))>400&&hav(me,c.at(-1))+300<hav(me,c[0]))c.reverse();let z=null;const u=fromPts(c,null,mode);if(k<4)try{z=smooth(await lineElev(c),u.cum,u.len>60000?90:40)}catch{}out.push({...u,z,...climb(z),trail:t.id,title:t.n,sub:trailInfo(t),note,gaps:[],own:true})}
+ if(S.want.size)await addStops(out);setDest(null);$('ask').value='';S.last=null;S.alts=out;show(0,true);say('מסלול מסומן מהמפה. הסימון בשטח קובע.')}
+const toTrail=t=>{$('sheet').hidden=true;setDest(t.ll,'תחילת '+t.n);$('ask').value='';S.last=null;$('send').click()};
+const trailRow=(t,at)=>{const d=el('div',null,'li'),b=el('b'),s=el('span',null,'sw');s.style.background=TC2[t.col]||'#8a7a6d';b.append(s,document.createTextNode(t.n));const f=trailFlags(t),me=lv&&lv.last||S.start;
+ d.append(b,el('small',[trailInfo(t),'מתחיל '+kmf(hav(at?at.ll:qFrom(),t.ll))+(at?' מ'+at.name:me?' ממך':' ממרכז המפה')].join(' · ')));if(f.length){const w=el('small','לפי המפה נוגע ב: '+f.join(', '));w.style.color='#a32100';d.append(w)}
+ d.append(rowOf(btn('פתח',()=>openTrail(t),'go'),btn('קח אותי להתחלה',()=>toTrail(t))));return d};
+const trailSheet=L=>{const x=sheet(L.length>1?'המסלולים שעוברים כאן':'מסלול מסומן');for(const t of L)x.append(trailRow(t))};
+async function trailTap(p,ll){if(p.r)try{await loadTrails();const L=p.r.split(',').map(i=>TR.by.get(+i)).filter(Boolean);if(L.length)return trailSheet(L)}catch{}
+ card(ll,p.k==='marked'?'שביל מסומן':p.h==='track'?'דרך עפר':'שביל',p.h==='track'?GN[p.g]:'הליכה או אופניים')}
+async function marked(at){
+ const x=sheet('מסלולים מסומנים'+(at?' ליד '+at.name:'')),i=el('input'),R=el('div',null,'row'),B=el('div');i.type='search';i.placeholder='שם מסלול או מקום';i.setAttribute('aria-label','חיפוש מסלול מסומן');B.append(el('p','טוען…'));
+ let k=S.mode==='car'?'car':S.mode==='mtb'?'m':'h',n=15;const K=[['car','לרכב'],['h','הליכה'],['m','אופניים'],['all','הכול']],bs=K.map(([v,t])=>btn(t,()=>{k=v;n=15;draw()},'x'));R.append(...bs);x.append(R,i,B);
+ try{await loadTrails()}catch{B.replaceChildren(el('p',navigator.onLine?'הרשימה לא נטענה. נסו שוב.':'הרשימה לא שמורה בטלפון. שמרו אזור עם "אופליין" כדי לראות אותה בלי רשת.'));return}
+ const draw=()=>{bs.forEach((b,j)=>b.setAttribute('aria-pressed',K[j][0]===k));const W=nrm(i.value).split(' ').filter(Boolean),me=at?at.ll:qFrom(),ab=$('abx').checked;let hid=0;
+  const L=TR.L.filter(t=>(k==='all'||(k==='car'?t.car>=90:k==='m'?/[mb]/.test(t.k):t.k===k))&&(W.length?W.every(w=>nrm(t.n+' '+t.near).includes(w)):t.len>=1000)).filter(t=>{if(!W.length&&ab&&t.fl&7&&t.len<100000){hid++;return false}return true}).map(t=>[hav(me,t.ll),t]).sort((a,b)=>a[0]-b[0]);
+  B.replaceChildren(...L.slice(0,n).map(y=>trailRow(y[1],at)));if(!L.length)B.append(el('p','לא נמצא. נסו "הכול" או שם אחר.'));if(L.length>n)B.append(btn(`עוד (${L.length-n})`,()=>{n+=25;draw()}));
+  if(hid)B.append(el('small',`${hid} מסלולים שנוגעים בשטחי A או B או בגדר ההפרדה הוסתרו. כדי לראות אותם בטלו את "לעקוף שטחי A ו-B", או חפשו לפי שם.`))};
+ i.oninput=()=>{n=15;draw()};draw()}
+$('bmt').onclick=()=>marked();
+
 /* ---------- search: businesses, addresses, places ---------- */
 const nrm=x=>String(x||'').toLowerCase().replace(/[\u0591-\u05C7\u200e\u200f]/g,'').replace(/["'`״׳’”“]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const KH={'shop:car_repair':'מוסך','shop:tyres':'פנצרייה','shop:supermarket':'סופרמרקט','shop:convenience':'מכולת','shop:mall':'קניון','shop:bakery':'מאפייה','shop:car':'סוכנות רכב','shop:motorcycle':'אופנועים','shop:bicycle':'חנות אופניים','shop:outdoor':'ציוד מחנאות','shop:hardware':'חומרי בניין','amenity:fuel':'תחנת דלק','amenity:charging_station':'עמדת טעינה','amenity:restaurant':'מסעדה','amenity:fast_food':'מזון מהיר','amenity:cafe':'בית קפה','amenity:pharmacy':'בית מרקחת','amenity:hospital':'בית חולים','amenity:clinic':'מרפאה','amenity:doctors':'רופא','amenity:school':'בית ספר','amenity:kindergarten':'גן ילדים','amenity:place_of_worship':'בית תפילה','amenity:bank':'בנק','amenity:police':'משטרה','amenity:parking':'חניון','amenity:community_centre':'מרכז קהילתי','amenity:university':'אוניברסיטה','amenity:college':'מכללה','tourism:hotel':'מלון','tourism:museum':'מוזיאון','tourism:viewpoint':'תצפית','tourism:attraction':'אתר','tourism:camp_site':'חניון לילה','tourism:picnic_site':'פיקניק','natural:spring':'מעיין','natural:peak':'פסגה','natural:cave_entrance':'מערה','leisure:park':'פארק','leisure:nature_reserve':'שמורת טבע','place:city':'עיר','place:town':'עיר','place:village':'יישוב','place:suburb':'שכונה','place:neighbourhood':'שכונה','railway:station':'תחנת רכבת','highway:motorway_junction':'מחלף','street':'רחוב'};
 const KB=Object.fromEntries('restaurant:מסעדה casual_eatery:מסעדה food_and_drink:אוכל fast_food_restaurant:מזון_מהיר cafe:בית_קפה coffee_shop:בית_קפה bar:בר personal_or_beauty_service:טיפוח personal_care_and_beauty_store:טיפוח fashion_and_apparel_store:אופנה food_and_beverage_store:חנות_מזון convenience_store:מכולת attorney_or_law_firm:עורכי_דין legal_service:שירות_משפטי hardware_home_and_garden_store:לבית_ולגן shopping:חנות specialty_store:חנות shopping_mall:קניון real_estate_service:נדל״ן hotel:מלון lodging:לינה private_lodging:צימר resort:אתר_נופש automotive_service:מוסך_ושירותי_רכב auto_dealer:סוכנות_רכב vehicle_dealer:סוכנות_רכב vehicle_parts_store:חלקי_רכב gas_station:תחנת_דלק professional_service:שירותים_מקצועיים financial_service:פיננסים bank_or_credit_union:בנק dental_clinic:רופא_שיניים electronics_store:אלקטרוניקה place_of_learning:לימודים education:חינוך specialty_school:בית_ספר elementary_school:בית_ספר_יסודי high_school:תיכון preschool:גן_ילדים college_university:מכללה_או_אוניברסיטה wellness_service:בריאות_ורווחה event_or_party_service:אירועים gym:חדר_כושר fitness_studio:סטודיו_כושר sport_or_fitness_facility:ספורט sports_and_recreation:ספורט_ופנאי sport_or_recreation_club:מועדון_ספורט home_service:שירותים_לבית building_or_construction_service:בנייה hospital:רפואה health_care:רפואה outpatient_care_facility:מרפאה specialized_health_care:מרפאה pharmacy_and_drug_store:בית_מרקחת flowers_and_gifts_store:פרחים_ומתנות historic_site:אתר_היסטורי park:פארק national_park:גן_לאומי corporate_or_business_office:משרד government_office:משרד_ממשלתי music_venue:הופעות sporting_goods_store:ציוד_ספורט travel_service:תיירות_וטיולים media_service:מדיה jewish_place_of_worship:בית_כנסת christian_place_of_worship:כנסייה animal_or_pet_service:חיות_מחמד animal_and_pet_store:חנות_חיות beach:חוף manufacturer:מפעל art_gallery:גלריה technical_service:שירות_טכני museum:מוזיאון printing_service:דפוס community_center:מרכז_קהילתי books_music_and_video_store:ספרים toys_and_games_store:צעצועים library:ספרייה swimming_pool:בריכה farm:חווה winery:יקב rental_service:השכרה mountain:הר second_hand_store:יד_שנייה theatre_venue:תיאטרון stadium_arena:אצטדיון supplier_or_distributor:ספק laundry_service:מכבסה campground:חניון_לילה playground:גן_שעשועים'.split(' ').map(x=>{const i=x.indexOf(':');return[x.slice(0,i),x.slice(i+1).replace(/_/g,' ')]}));
-const KG={biz:'עסק',shop:'חנות',amenity:'שירות',office:'משרד',craft:'בעל מלאכה',tourism:'אתר',historic:'אתר היסטורי',leisure:'פנאי',healthcare:'בריאות',natural:'טבע',man_made:'מתקן',railway:'רכבת',aeroway:'תעופה',club:'מועדון',place:'מקום',building:'מבנה',industrial:'תעשייה',emergency:'חירום',highway:'דרך'};
-const kl=k=>KH[k]||k.startsWith('biz:')&&KB[k.slice(4)]||KG[k.split(':')[0]]||'מקום',fnm=w=>[...w].map(c=>c.codePointAt(0).toString(16)).join('-');
+const KG={route:'מסלול מסומן',biz:'עסק',shop:'חנות',amenity:'שירות',office:'משרד',craft:'בעל מלאכה',tourism:'אתר',historic:'אתר היסטורי',leisure:'פנאי',healthcare:'בריאות',natural:'טבע',man_made:'מתקן',railway:'רכבת',aeroway:'תעופה',club:'מועדון',place:'מקום',building:'מבנה',industrial:'תעשייה',emergency:'חירום',highway:'דרך'};
+const kl=k=>k==='route:h'?'שביל הליכה מסומן':k==='route:m'?'סינגל':k==='route:b'?'מסלול אופניים':k==='route:c'?'מסלול רכב':KH[k]||k.startsWith('biz:')&&KB[k.slice(4)]||KG[k.split(':')[0]]||'מקום',fnm=w=>[...w].map(c=>c.codePointAt(0).toString(16)).join('-');
 const coord=t=>{let m=t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||decodeURIComponent(t.replace(/%(?![0-9a-f]{2})/gi,'')).match(/(-?\d{1,2}\.\d{3,})\s*[, ]\s*(-?\d{1,3}\.\d{3,})/);if(!m)return null;let a=+m[1],b=+m[2];if(a>33.9&&b<33.9)[a,b]=[b,a];return a>29&&a<33.9&&b>34&&b<36.3?[b,a]:null};
 const qFrom=()=>(lv&&lv.last)||S.start||[map.getCenter().lng,map.getCenter().lat];
 async function find(t,max=12){
@@ -773,7 +830,7 @@ async function find(t,max=12){
   for(const w of T){const v=w.length>3&&/^[הבלומש]/.test(w)?w.slice(1):null;if(all.some(y=>y===w)){inName++}else if(all.some(y=>y.startsWith(w))){inName++;s+=.4}else if(ar.some(y=>y.startsWith(w)))s+=.2;else if(v&&all.some(y=>y===v||y==='ה'+v)){inName++;s+=.5}else if(v&&ar.some(y=>y.startsWith(v)))s+=.4;else{ok=false;break}}
   if(!ok||!inName)continue;
   s+=n===q?0:n.startsWith(q)?.5:1;s+=Math.max(0,nw.length-inName)*.25;if(/^place:(city|town|village)/.test(e[3])&&n===q)s-=2.5;if(nums.length&&!nums.every(y=>nw.includes(y)))s+=e[3]==='street'?(e[6].n?-1.2:.4):2;
-  if(/^biz:(camp|park|historic|geograph|mountain|beach|national|$)/.test(e[3]))s+=.9;else if(e[3].startsWith('biz:'))s+=.15;
+  if(/^biz:(camp|park|historic|geograph|mountain|beach|national|$)/.test(e[3]))s+=.9;else if(e[3].startsWith('biz:'))s+=.15;else if(e[3].startsWith('route:'))s+=.3;
   s+=Math.min(3,hav(from,[e[2]/1e6,e[1]/1e6])/25000);out.push({name:e[0],ll:[e[2]/1e6,e[1]/1e6],k:e[3],area:e[4],x:e[6],s})}
  out.sort((a,b)=>a.s-b.s);const top=[];for(const o of out){if(top.some(y=>nrm(y.name)===nrm(o.name)&&y.k.split(':')[0]===o.k.split(':')[0]&&hav(y.ll,o.ll)<(o.k.startsWith('place')?3000:250)))continue;top.push(o);if(top.length>=max)break}
  if(nums.length)for(const o of top)if(o.k==='street'&&o.x.n)try{const L=(await dj('h/'+o.x.n%200))[o.x.n]||[],w=parseInt(nums[0]),f=L.find(y=>nrm(y[0])===nums[0])||L.find(y=>parseInt(y[0])===w);
@@ -782,11 +839,11 @@ async function find(t,max=12){
  return top}
 const recents=()=>{try{return JSON.parse(localStorage.getItem('offroad-recent'))||[]}catch{return[]}};
 const remember=o=>{try{localStorage.setItem('offroad-recent',JSON.stringify([o,...recents().filter(x=>x.name!==o.name||x.area!==o.area)].slice(0,6)))}catch{}};
-function openHit(o){$('q').blur();$('hits').hidden=true;$('q').value=o.name;remember({name:o.name,ll:o.ll,k:o.k,area:o.area,x:o.x||{},note:o.note});if(innerWidth<800)size('');map.jumpTo({center:o.ll,zoom:Math.max(map.getZoom(),o.k.startsWith('place')?13:16)});
+function openHit(o){if(o.k.startsWith('route:')&&o.x?.t){$('q').blur();$('hits').hidden=true;remember({name:o.name,ll:o.ll,k:o.k,area:o.area,x:o.x});loadTrails().then(()=>{const t=TR.by.get(o.x.t);t?openTrail(t):marked()}).catch(()=>marked());return}$('q').blur();$('hits').hidden=true;$('q').value=o.name;remember({name:o.name,ll:o.ll,k:o.k,area:o.area,x:o.x||{},note:o.note});if(innerWidth<800)size('');map.jumpTo({center:o.ll,zoom:Math.max(map.getZoom(),o.k.startsWith('place')?13:16)});
  card(o.ll,o.name,[kl(o.k),o.area,o.note].filter(Boolean).join(' · '),async({w})=>{const x=o.x||{};if(x.a)w.before(el('p',x.a));if(x.h)w.before(el('p','שעות לפי המפה: '+x.h));
   if(x.p){const a=el('a',x.p);a.href='tel:'+x.p.split(/[;,]/)[0].replace(/[^+\d]/g,'');a.dir='ltr';w.before(a)}const u=x.w&&web(/^https?:/.test(x.w)?x.w.replace(/^http:/,'https:'):'https://'+x.w);if(u){const a=el('a','לאתר');a.href=u;a.target='_blank';a.rel='noopener';w.before(a)}
   w.after(rowOf(btn('קבע כמוצא',()=>{setStart(o.ll,o.name);$('ask').value='';S.last=null;$('sheet').hidden=true;mark('sel',null);say('המוצא: '+o.name)},'x')))})}
-const hitRow=o=>{const b=el('button');b.type='button';b.append(el('b',o.name),el('small',[kl(o.k),o.area,kmf(hav(qFrom(),o.ll)),o.note].filter(Boolean).join(' · ')));b.onclick=()=>openHit(o);return b};
+const hitRow=o=>{const b=el('button');b.type='button';b.append(el('b',o.name),el('small',[kl(o.k),o.k.startsWith('route:')&&o.x?.l&&'אורך '+kmf(o.x.l),o.area,kmf(hav(qFrom(),o.ll)),o.note].filter(Boolean).join(' · ')));b.onclick=()=>openHit(o);return b};
 let qn=0,qt=0;
 async function showHits(web2){const t=$('q').value.trim(),n=++qn,H=$('hits');H.hidden=false;
  if(!t){const L=recents();H.replaceChildren(...L.map(hitRow));H.hidden=!L.length;return}
@@ -805,7 +862,7 @@ document.addEventListener('pointerdown',e=>{if(!$('find').contains(e.target))$('
 
 /* ---------- my routes ---------- */
 async function saveRoute(r,name,type='plan'){const id=Date.now();await dbPut('routes',{id,name,type,mode:r.mode||S.mode,c:r.c.map(p=>[+p[0].toFixed(6),+p[1].toFixed(6)]),z:r.z?.map(v=>+v.toFixed(1))||null,len:r.len,up:r.up,w:[...S.wpts,...(r.stops||[]).map(x=>({ll:stopOf(x).ll,name:'עצירה: '+stopName(stopOf(x))}))],...(r.sec&&{sec:r.sec})});navigator.storage?.persist?.().catch(()=>{});return id}
-$('keep').onclick=()=>{const r=cur(),x=sheet('שמירת המסלול'),i=el('input');i.value=S.dest?($('dl').textContent.match(/^[\d., ]+$/)?'מסלול':'אל '+$('dl').textContent):'מסלול מעגלי '+(r.len/1000).toFixed(1)+' ק"מ';i.setAttribute('aria-label','שם המסלול');
+$('keep').onclick=()=>{const r=cur(),x=sheet('שמירת המסלול'),i=el('input');i.value=r.title?r.title:S.dest?($('dl').textContent.match(/^[\d., ]+$/)?'מסלול':'אל '+$('dl').textContent):'מסלול מעגלי '+(r.len/1000).toFixed(1)+' ק"מ';i.setAttribute('aria-label','שם המסלול');
  const m=el('small','נשמר בטלפון הזה בלבד.');x.append(i,btn('שמור',async()=>{try{await saveRoute(r,i.value.trim()||'מסלול');x.replaceChildren();$('sheet').hidden=true;say('המסלול נשמר ב"המסלולים שלי".')}catch{m.textContent='השמירה נכשלה. ייתכן שאין מקום פנוי בטלפון.'}},'go'),m)};
 async function myRoutes(){const x=sheet('המסלולים שלי');let L=[];try{L=(await dbAll('routes')).sort((a,b)=>b.id-a.id)}catch{x.append(el('p','הדפדפן לא מאפשר שמירה כאן (ייתכן שזו גלישה פרטית).'));return}
  if(!L.length)x.append(el('p','עדיין אין מסלולים. אחרי בניית מסלול לחצו "שמור", או הקליטו דרך עם "הקלטה".'));
@@ -834,7 +891,8 @@ db('rec','readonly',o=>o.get(1)).then(o=>{if(!o||o.c.length<2)return;const x=she
 /* ---------- saving an area for use with no network ---------- */
 const DZ=[7,13],VZ=[5,14];
 function areaTiles(b){const o=[];if(b.r){for(const[k,[z0,z1]]of[['omt',VZ],['dem',DZ]])for(let z=z0;z<=z1;z++){const K=new Set;for(const p of b.r){const x=Math.floor(tx(p[0],z)),y=Math.floor(ty(p[1],z));for(const i of[-1,0,1])for(const j of[-1,0,1])K.add((x+i)+'/'+(y+j))}for(const t of K){const[x,y]=t.split('/');o.push([k,z,+x,+y])}}return o}for(const[k,[z0,z1],m]of[['omt',VZ,0],['dem',DZ,1]])for(let z=z0;z<=z1;z++){const n=2**z-1,x0=Math.floor(tx(b[1],z))-m,x1=Math.floor(tx(b[3],z))+m,y0=Math.floor(ty(b[2],z))-m,y1=Math.floor(ty(b[0],z))+m;for(let x=Math.max(0,x0);x<=Math.min(n,x1);x++)for(let y=Math.max(0,y0);y<=Math.min(n,y1);y++)o.push([k,z,x,y])}return o}
-const areaData=async b=>{const X=await dj('index'),o=['index','zones','ab','barrier','stops'];if(b.r){const K=new Set(b.r.map(p=>Math.floor(p[1]/X.step)+'_'+Math.floor(p[0]/X.step)));for(const k of K){if(X.tiles.includes(k))o.push('t'+k);if(X.roads.includes(k))o.push('r'+k)}return o}for(let i=Math.floor((b[0]-.03)/X.step);i<=Math.floor((b[2]+.03)/X.step);i++)for(let j=Math.floor((b[1]-.03)/X.step);j<=Math.floor((b[3]+.03)/X.step);j++){const k=i+'_'+j;if(X.tiles.includes(k))o.push('t'+k);if(X.roads.includes(k))o.push('r'+k)}return o};
+const areaData=async b=>{const X=await dj('index'),o=['index','zones','ab','barrier','stops','routes'];if(b.r){const K=new Set(b.r.map(p=>Math.floor(p[1]/X.step)+'_'+Math.floor(p[0]/X.step)));for(const k of K){if(X.tiles.includes(k))o.push('t'+k);if(X.roads.includes(k))o.push('r'+k)}return o}for(let i=Math.floor((b[0]-.03)/X.step);i<=Math.floor((b[2]+.03)/X.step);i++)for(let j=Math.floor((b[1]-.03)/X.step);j<=Math.floor((b[3]+.03)/X.step);j++){const k=i+'_'+j;if(X.tiles.includes(k))o.push('t'+k);if(X.roads.includes(k))o.push('r'+k)}
+ try{await loadTrails();const K=new Set;for(const t of TR.L){const q=t.bb;if(t.len<150000&&q[0]/1e5<=b[2]&&q[2]/1e5>=b[0]&&q[1]/1e5<=b[3]&&q[3]/1e5>=b[1])K.add('m/'+Math.floor(t.i/TR.s))}o.push(...K)}catch{}return o};
 const clampB=b=>{const mx=.2,cy=(b[0]+b[2])/2,cx=(b[1]+b[3])/2,hy=Math.min(mx,(b[2]-b[0])/2),hx=Math.min(mx*1.18,(b[3]-b[1])/2);return[cy-hy,cx-hx,cy+hy,cx+hx]};
 const viewB=()=>{const b=map.getBounds();return[b.getSouth(),b.getWest(),b.getNorth(),b.getEast()]};
 const routeB=()=>{const R=cur(),c=R.c,p=.03;if(Math.max(...c.map(q=>q[1]))-Math.min(...c.map(q=>q[1]))>.33||Math.max(...c.map(q=>q[0]))-Math.min(...c.map(q=>q[0]))>.4){const o=[c[0]];let l=0;for(let i=1;i<c.length;i++)if(R.cum[i]-l>500){o.push(c[i]);l=R.cum[i]}o.push(c.at(-1));return{r:o}}return[Math.min(...c.map(q=>q[1]))-p,Math.min(...c.map(q=>q[0]))-p,Math.max(...c.map(q=>q[1]))+p,Math.max(...c.map(q=>q[0]))+p]};
@@ -891,19 +949,19 @@ $('nav').onclick=async()=>{if(watch!==null)return endNav();endLive();try{await l
 /* ---------- run ---------- */
 $('stop').onclick=()=>job?.abort();
 $('road2').onclick=$('road1').onclick=()=>{$('conn').checked=true;$('send').click()};
-$('send').onclick=async()=>{const t=$('ask').value.trim();$('send').disabled=true;$('road1').hidden=true;$('undo').hidden=true;ov.ab?.abort();if(S.pick)setPick(S.pick);await ready;
+$('send').onclick=async()=>{const t=$('ask').value.trim();$('send').disabled=true;$('road1').hidden=true;$('undo').hidden=true;ov.ab?.abort();if(S.pick)setPick(S.pick);await ready;let only=false;
  try{if(t&&t!==S.last){let q;const key=$('key').value.trim();say('קורא את הבקשה…');
    if(key)try{q=await askClaude(t,key)}catch{q=parseText(t);$('key').value='';say('החיבור ל-Claude נכשל, ממשיך עם הפענוח המקומי.')}else q=parseText(t);
-   S.dir=null;if(['foot','mtb','car'].includes(q.mode))setMode(q.mode);if(q.km>0)$('km').value=q.km;if(['easy','mid','hard'].includes(q.difficulty))$('dif').value=q.difficulty;if(q.direction)S.dir=q.direction;if(Array.isArray(q.stops)){S.want=new Set(q.stops.filter(k=>ST[k]));drawWant()}
+   S.dir=null;if(['foot','mtb','car','suv'].includes(q.mode))setMode(q.mode==='car'&&S.suv&&!/ג['׳’]?יפ|4\s*[x×*]\s*4|4על4|טרקטורון/i.test(t)?'suv':q.mode);if(q.km>0)$('km').value=q.km;if(['easy','mid','hard'].includes(q.difficulty))$('dif').value=q.difficulty;if(q.direction)S.dir=q.direction;if(Array.isArray(q.stops)){S.want=new Set(q.stops.filter(k=>ST[k]));drawWant()}
    if(q.loop||(!q.to&&q.km))setDest(null);
    if(q.from==='gps')await useGps();else if(q.from){const g=await geocode(q.from);setStart(g.ll,g.name)}
    if(q.to){const g=await geocode(q.to);setDest(g.ll,g.name)}
-   S.last=t}
-  if(!S.start)await useGps();
-  await plan()}
+   S.last=t;if(q.marked){S.last=null;let at=null;if(q.near)at=await geocode(q.near);else if(!S.start)await useGps().catch(()=>{});say('בחרו מסלול מהרשימה.');only=true;marked(at)}}
+  if(!only){if(!S.start)await useGps();
+  await plan()}}
  catch(e){console.warn(e);clearRoute();if(S.start)mark('s',S.start,'t','מוצא');if(S.dest)mark('d',S.dest,'t b','יעד');if(innerWidth<800)size('');$('body').scrollTop=0;say(e.name==='AbortError'?'עצרתי.':e instanceof TypeError||!/[א-ת]/.test(e.message)?'משהו השתבש בחישוב. נסו שוב או בחרו אזור קטן יותר.':e.message,1)}
  $('send').disabled=false;$('stop').hidden=true;if(ov.on&&!ov.bb)setTimeout(loadOv,3000)};
-window.__t={parseStops,find,coord,areaTiles,dbAll,parseText,S,setStart,setDest,gpxText,cur};
+window.__t={loadTrails,openTrail,marked,itm,wayCost,parseStops,find,coord,areaTiles,dbAll,parseText,S,setStart,setDest,gpxText,cur};
 ready.then(()=>{try{const l=JSON.parse(localStorage.getItem('offroad-last'));if(l?.c?.length>1){S.alts=[fromPts(l.c,l.z,l.mode)];show(0,true);say('טענתי את המסלול האחרון שלכם.')}}catch{}});
 }
 </script>
