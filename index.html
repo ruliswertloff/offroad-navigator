@@ -11,23 +11,24 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden}
 body{background:var(--bg);color:var(--ink);font:16px/1.45 Assistant,"Arial Hebrew",Arial,sans-serif}
-#map{position:fixed;inset:0 0 42vh 0}
+#map{position:fixed;inset:0 0 42vh 0;bottom:42dvh}
 button,input,select,textarea{font:inherit;color:inherit}
 button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--fill);padding:6px 14px;cursor:pointer}
 button:disabled{opacity:.5}
 .go{background:var(--act);color:var(--on);border-color:transparent;font-weight:800}
 [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 :focus-visible{outline:3px solid var(--act);outline-offset:2px}
-#panel{position:fixed;inset:58vh 0 0 0;background:var(--bg);border-radius:18px 18px 0 0;margin-top:-16px;display:flex;flex-direction:column;box-shadow:0 -3px 16px #0004;z-index:5}
+#panel{position:fixed;inset:58vh 0 0 0;top:58dvh;background:var(--bg);border-radius:18px 18px 0 0;margin-top:-16px;display:flex;flex-direction:column;box-shadow:0 -3px 16px #0004;z-index:5}
 #grab{border:0;background:none;min-height:30px;padding:0;flex:none}
 #grab::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:var(--line);margin:auto}
 #body{overflow-y:auto;padding:0 16px calc(20px + env(safe-area-inset-bottom));display:grid;gap:12px;align-content:start}
-body.big #panel{top:20vh}body.small #panel{top:calc(100dvh - 70px - env(safe-area-inset-bottom))}body.small #map{bottom:50px}
+body.big #panel{top:20vh}body.small #panel{top:calc(100dvh - 70px - env(safe-area-inset-bottom))}body.small #map{bottom:50px}body.peek #panel{top:calc(100dvh - 290px)}body.peek #map{bottom:274px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>.x{flex:1}
 textarea{width:100%;min-height:64px;resize:vertical}
 input,select,textarea{font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:9px 12px;min-height:44px}
 input[type=checkbox]{min-height:0;width:22px;height:22px;flex:none}
 label.c{display:flex;gap:10px;align-items:center;min-height:40px}
+#pickp{display:grid;gap:8px}#pickp button{text-align:start}#pickp small{display:block}
 #say{margin:0;color:var(--soft);white-space:pre-line}#say.bad{color:var(--warn);font-weight:600}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 summary::after{content:"+";margin-inline-start:auto;font-size:22px}[open]>summary::after{content:"−"}
@@ -52,30 +53,33 @@ body.flying #panel,body.flying #tools{display:none}body.flying #map{bottom:0}
 .maplibregl-popup-content{color:#14212d;font:16px/1.4 Assistant,Arial,sans-serif;direction:rtl;padding:14px 16px;border-radius:12px}.maplibregl-popup-content p{margin:2px 0 8px}.maplibregl-popup-content button.go{background:#0a5797;color:#fff}
 #key2{position:fixed;left:54px;top:calc(10px + env(safe-area-inset-top));background:#fffffff0;color:#14212d;border-radius:10px;padding:6px 10px;font-size:13px;z-index:2;max-width:170px}#key2 div{display:flex;gap:8px;align-items:center}#key2 i{width:24px;border-top:4px solid}
 body.flying #key2{display:none}
-@media(min-width:800px){#map,body.small #map{inset:0 400px 0 0}#panel,body.big #panel,body.small #panel{inset:0 0 0 auto;width:400px;border-radius:0;margin:0}#grab{display:none}#body{padding-top:18px}#tools{inset-inline-start:410px}#hud{right:520px}#fly{max-width:640px;margin:auto}body.flying #map{right:0}}
+@media(min-width:800px){#map,body.small #map,body.peek #map{inset:0 400px 0 0}#panel,body.big #panel,body.small #panel,body.peek #panel{inset:0 0 0 auto;width:400px;border-radius:0;margin:0}#grab{display:none}#body{padding-top:18px}#tools{inset-inline-start:410px}#hud{right:520px}#fly{max-width:640px;margin:auto}body.flying #map{right:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <div id="map" aria-label="מפה"></div>
 <div id="tools">
- <button id="lay" aria-label="החלפת מפה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 13l9 5 9-5"/></svg><span>שטח</span></button><button id="poi" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21c0-6 14-4 14-10 0-4-6-4-6-8"/><circle cx="5" cy="21" r="1"/></svg><span>שבילים</span></button><button id="d3" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 20 7-13 4 7 3-4 6 10z"/></svg><span>3D</span></button><button id="meas" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16 16 3l5 5L8 21zM8 11l2 2M11 8l2 2M14 5l2 2"/></svg><span>מדידה</span></button><button id="wpt" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="9" r="2"/></svg><span>נקודה</span></button>
+ <button id="lay" aria-label="החלפת מפה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 13l9 5 9-5"/></svg><span>שטח</span></button><button id="live" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span>לייב</span></button><button id="poi" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21c0-6 14-4 14-10 0-4-6-4-6-8"/><circle cx="5" cy="21" r="1"/></svg><span>שבילים</span></button><button id="d3" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 20 7-13 4 7 3-4 6 10z"/></svg><span>3D</span></button><button id="meas" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16 16 3l5 5L8 21zM8 11l2 2M11 8l2 2M14 5l2 2"/></svg><span>מדידה</span></button><button id="wpt" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="9" r="2"/></svg><span>נקודה</span></button>
 </div>
-<div id="key2" hidden><div><i style="border-color:#c62300"></i>שביל מסומן, בצבעו</div><div><i style="border-color:#8a5a00"></i>דרך עפר</div><div><i style="border-color:#7a1fa2;border-top-style:dotted"></i>שביל הליכה</div></div>
+<div id="key2" hidden><div id="ovs" role="status"></div><div><i style="border-color:#c62300"></i>שביל מסומן, בצבעו</div><div><i style="border-color:#8a5a00"></i>דרך עפר</div><div><i style="border-color:#7a1fa2;border-top-style:dotted"></i>שביל הליכה</div></div>
 <div id="hud" hidden role="status"></div>
 <section id="panel">
  <button id="grab" aria-label="שינוי גובה הלוח"></button>
  <div id="body">
   <textarea id="ask" aria-label="בקשה לנווט" placeholder="לדוגמה: מסלול ג'יפים מעגלי של 25 ק&quot;מ מכאן, בלי עליות קשות"></textarea>
   <div class="row"><button id="send" class="go x">בנה מסלול בשטח</button><button id="stop" hidden>עצור</button></div>
+  <div id="pickp" hidden></div>
+  <button id="road1" class="go" hidden>נסה שוב עם קטעי כביש קצרים</button>
   <p id="say" role="status">כתבו מה אתם רוצים, או בחרו מוצא ויעד כאן למטה.</p>
 
   <div id="res" hidden style="display:grid;gap:12px">
+   <div class="row"><button id="gpx" class="go x">הורדת GPX</button><button id="flyb" class="x">מעוף ציפור</button><button id="nav" class="x" aria-pressed="false">ניווט חי</button></div>
    <div class="row" id="alts"></div>
    <div id="stats"></div>
-   <svg id="prof" role="img" aria-label="פרופיל גובה, מההתחלה משמאל לסוף מימין"></svg>
-   <div class="row"><button id="flyb" class="go x">מעוף ציפור</button><button id="gpx" class="x">ייצוא GPX</button><button id="nav" class="x" aria-pressed="false">ניווט חי</button></div>
    <ul id="warns"></ul>
+   <svg id="prof" role="img" aria-label="פרופיל גובה, מההתחלה משמאל לסוף מימין"></svg>
+   <button id="see">הצג את המסלול על המפה</button>
   </div>
 
   <div class="row" id="modes"><button class="x" data-m="foot">הליכה</button><button class="x" data-m="mtb">אופניים</button><button class="x" data-m="car">רכב 4×4</button></div>
@@ -165,7 +169,8 @@ tx2('pkn','park',['==',['geometry-type'],'Point'],{'text-field':NM,'text-font':[
 tx2('pl3','place',cls('suburb','quarter','neighbourhood','hamlet','isolated_dwelling','locality'),{'text-field':NM,'text-size':Z(12,12,16,16),'text-max-width':7},{'text-color':'#6a4550'},12);
 tx2('pl2','place',cls('village','town'),{'text-field':NM,'text-font':['b'],'text-size':Z(9,12,15,19),'text-max-width':7},{'text-color':'#7d1431'},9);
 tx2('pl1','place',cls('city'),{'text-field':NM,'text-font':['b'],'text-size':Z(6,13,14,24),'text-max-width':7},{'text-color':'#2a1218'},5);
-const topoSrc={dem2:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],tileSize:256,maxzoom:13,encoding:'terrarium'},omt:{type:'vector',url:'https://tiles.openfreemap.org/planet'},con:{type:'vector',tiles:[demSrc.contourProtocolUrl({thresholds:{11:[50,200],12:[20,100],13:[10,50]},elevationKey:'ele',levelKey:'level',contourLayer:'contours'})],minzoom:11,maxzoom:15}};
+const topoSrc={sat:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:devicePixelRatio>1?128:256,maxzoom:18,attribution:'Powered by <a href="https://www.esri.com">Esri</a> | Esri, Maxar, Earthstar Geographics'},dem2:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],tileSize:256,maxzoom:13,encoding:'terrarium'},omt:{type:'vector',url:'https://tiles.openfreemap.org/planet'},con:{type:'vector',tiles:[demSrc.contourProtocolUrl({thresholds:{11:[50,200],12:[20,100],13:[10,50]},elevationKey:'ele',levelKey:'level',contourLayer:'contours'})],minzoom:11,maxzoom:15}};
+V.splice(V.findIndex(y=>y.type==='symbol'),0,{id:'sat',type:'raster',source:'sat',layout:{visibility:'none'}});
 return{V,topoSrc}})();
 const icon=(n,c,svg)=>new Promise(r=>{const i=new Image;i.onload=()=>{const k=document.createElement('canvas');k.width=k.height=60;k.getContext('2d').drawImage(i,0,0,60,60);if(!map.hasImage(n))map.addImage(n,k.getContext('2d').getImageData(0,0,60,60),{pixelRatio:n==='dot'?6:2.6});r()};i.onerror=r;
  i.src='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" fill="${c}" stroke="#fff" stroke-width="5"/><g transform="translate(13.5 13.5) scale(1.38)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${svg}</g></svg>`)});
@@ -193,24 +198,24 @@ const ready=new Promise(r=>map.on('load',()=>{
  L('zones','zones',{'line-color':'#c62300','line-width':2,'line-dasharray':[3,2]});
  L('alts','alts',{'line-color':'#14212d','line-width':4,'line-opacity':.45});
  L('snap','snap',{'line-color':'#14212d','line-width':2,'line-dasharray':[1,2]});
- L('rc','route',{'line-color':'#fff','line-width':10});L('route','route',{'line-color':'#c8125a','line-width':5});
+ L('rc','route',{'line-color':'#fff','line-width':12});L('route','route',{'line-color':'#c8125a','line-width':7});
  L('road','road',{'line-color':'#ffb300','line-width':5});
  L('meas','meas',{'line-color':'#0a5797','line-width':3});L('track','track',{'line-color':'#1683ff','line-width':4});
  r()}));
-let bad=0;const SN={v:'שטח',ihm:'הייקינג',otm:'Topo'},LN={v:'מפת שטח',ihm:'הייקינג',otm:'OpenTopo'};
-const setLayer=l=>{S.layer=l;bad=0;for(const y of V)map.setLayoutProperty(y.id,'visibility',l==='v'?'visible':'none');for(const i of['ihm','otm'])map.setLayoutProperty(i,'visibility',i===l?'visible':'none');$('lay').lastElementChild.textContent=SN[l]};
-map.on('error',e=>{const n={omt:'ihm',ihm:'otm'}[e.sourceId];if(n&&S.layer===(e.sourceId==='omt'?'v':'ihm')&&++bad>=(e.tile?4:1)&&map.isStyleLoaded!==undefined)ready.then(()=>{if(S.layer!==(e.sourceId==='omt'?'v':'ihm'))return;setLayer(n);say('המפה לא נטענה, עברתי ל'+LN[n]+'.')})});
-$('lay').onclick=()=>setLayer({v:'ihm',ihm:'otm',otm:'v'}[S.layer]);
+let bad=0;const SN={v:'שטח',sat:'לוויין',ihm:'הייקינג',otm:'Topo'},LN={v:'מפת שטח',sat:'תצלום לוויין',ihm:'הייקינג',otm:'OpenTopo'};
+const setLayer=l=>{S.layer=l;bad=0;for(const y of V)map.setLayoutProperty(y.id,'visibility',l==='v'&&y.id!=='sat'||l==='sat'&&(/^(sat|v-bg)$/.test(y.id)||y.type==='symbol'&&!/contt/.test(y.id))?'visible':'none');for(const i of['ihm','otm'])map.setLayoutProperty(i,'visibility',i===l?'visible':'none');$('lay').lastElementChild.textContent=SN[l]};
+map.on('error',e=>{const n={omt:'ihm',ihm:'otm',sat:'v'}[e.sourceId],own={omt:'v',ihm:'ihm',sat:'sat'}[e.sourceId];if(n&&S.layer===own&&++bad>=(e.tile?4:1)&&map.isStyleLoaded!==undefined)ready.then(()=>{if(S.layer!==own)return;setLayer(n);say('המפה לא נטענה, עברתי ל'+LN[n]+'.')})});
+$('lay').onclick=()=>setLayer({v:'sat',sat:'ihm',ihm:'otm',otm:'v'}[S.layer]);
 const set3=on=>{$('d3').setAttribute('aria-pressed',on);map.setTerrain(on?{source:'dem',exaggeration:1.3}:null)};
 $('d3').onclick=()=>{const on=!map.getTerrain();set3(on);map.easeTo({pitch:on?60:0,duration:600})};
 const pin=(cls,t='')=>{const e=document.createElement('div');e.className='pin '+cls;e.textContent=t;return e};
 const mk={};
 const mark=(id,ll,cls,t)=>{mk[id]?.remove();delete mk[id];if(ll)mk[id]=new maplibregl.Marker({element:pin(cls,t),anchor:t?'bottom':'center'}).setLngLat(ll).addTo(map)};
-const setStart=(ll,label)=>{S.start=ll;$('sl').textContent=ll?label||ll[1].toFixed(5)+', '+ll[0].toFixed(5):'לא נבחר';mark('s',ll,'t','מוצא')};
-const setDest=(ll,label)=>{S.dest=ll;$('dl').textContent=ll?label||ll[1].toFixed(5)+', '+ll[0].toFixed(5):'מעגלי, חזרה למוצא';$('clr').hidden=!ll;mark('d',ll,'t b','יעד')};
+const setStart=(ll,label)=>{mark('rs',null);S.start=ll;$('sl').textContent=ll?label||ll[1].toFixed(5)+', '+ll[0].toFixed(5):'לא נבחר';mark('s',ll,'t','מוצא')};
+const setDest=(ll,label)=>{mark('re',null);S.dest=ll;$('dl').textContent=ll?label||ll[1].toFixed(5)+', '+ll[0].toFixed(5):'מעגלי, חזרה למוצא';$('clr').hidden=!ll;mark('d',ll,'t b','יעד')};
 const setMode=m=>{S.mode=m;document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m))};
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));setMode('foot');
-const size=c=>{document.body.classList.remove('big','small');if(c)document.body.classList.add(c);setTimeout(()=>map.resize())};
+const size=c=>{document.body.classList.remove('big','small','peek');if(c)document.body.classList.add(c);setTimeout(()=>map.resize())};
 $('grab').onclick=()=>size(document.body.classList.contains('small')?'':document.body.classList.contains('big')?'small':'big');
 
 const picks={s:'ps',d:'pd',m:'meas',w:'wpt'};let mpts=[];
@@ -222,6 +227,8 @@ $('clr').onclick=()=>setDest(null);
 const drawW=()=>{S.wm?.forEach(m=>m.remove());S.wm=S.wpts.map((w,i)=>new maplibregl.Marker({element:pin('w',i+1)}).setLngLat(w.ll).addTo(map));$('wc').textContent=S.wpts.length?S.wpts.length+' נקודות ציון (נכללות ב-GPX)':'אין נקודות ציון'};
 $('wclr').onclick=()=>{S.wpts=[];drawW()};
 map.on('click',e=>{const ll=[e.lngLat.lng,e.lngLat.lat];
+ if(!S.pick&&!F){const f=map.queryRenderedFeatures([[e.point.x-14,e.point.y-14],[e.point.x+14,e.point.y+14]],{layers:['v-poi','v-poi2','v-peak','v-pl1','v-pl2','v-pl3','v-pkn']}).find(f=>f.properties.name);
+  if(f){const n=f.properties['name:he']||f.properties.name,at0=f.geometry.type==='Point'?f.geometry.coordinates:ll,x=document.createElement('div'),h=document.createElement('p'),g=document.createElement('button');h.textContent=n;g.className='go';g.textContent='קבע כיעד';x.append(h,g);const pop=new maplibregl.Popup({closeButton:false,offset:16}).setLngLat(at0).setDOMContent(x).addTo(map);g.onclick=()=>{setDest(at0,n);$('ask').value='';pop.remove();say('היעד: '+n)}}return}
  if(S.pick==='s'){setPick('s');setStart(ll);say('המוצא נבחר.')}
  else if(S.pick==='d'){setPick('d');setDest(ll);say('היעד נבחר.')}
  else if(S.pick==='w'){S.wpts.push({ll,name:'נקודה '+(S.wpts.length+1)});drawW()}
@@ -253,12 +260,28 @@ function parseText(t){
 async function askClaude(t,key){
  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-haiku-5-5',max_tokens:400,system:'Extract an off-road route request (Hebrew) as JSON only. Optional keys: mode (foot|mtb|car), km (number, loop length), loop (boolean), difficulty (easy|mid|hard), direction (צפון|דרום|מזרח|מערב), from ("gps" for current location, or a place name), to (place name). Omit what is not stated. Never invent places.',messages:[{role:'user',content:t}]})});
  if(!r.ok)throw Error(r.status);const j=await r.json(),x=j.content.map(c=>c.text||'').join('').match(/\{[\s\S]*\}/);return JSON.parse(x[0])}
+const PK=(k,v)=>v==='bus_stop'||k==='public_transport'?'תחנה':k==='highway'||k==='junction'?'כביש או צומת':k==='historic'||v==='tomb'?'אתר היסטורי':k==='tourism'?'אתר':k==='natural'?'אתר טבע':k==='place'||k==='boundary'?'יישוב או אזור':k==='leisure'?'פארק או שמורה':k==='railway'?'רכבת':k==='building'||k==='amenity'||k==='shop'?'מבנה או עסק':'מקום';
+async function search(q){
+ const c=S.start||[map.getCenter().lng,map.getCenter().lat],nq=x=>String(x||'').replace(/["'״׳.,־-]/g,' ').replace(/\s+/g,' ').trim();
+ const vs=[q],g=q.match(/^(קבורת|קברות|קברי|קבר)\s+(.+)/);if(g)for(const w of['קברות','קברי','קבר'])if(w!==g[1])vs.push(w+' '+g[2]);
+ const out=[];let up=0;
+ for(const v of vs){if(out.some(o=>o.score<1))break;
+  const R=await Promise.allSettled([getJ(`https://photon.komoot.io/api/?limit=10&bbox=34.1,29.4,35.95,33.5&lat=${c[1].toFixed(2)}&lon=${c[0].toFixed(2)}&q=${encodeURIComponent(v)}`).then(j=>j.features.map(f=>({ll:f.geometry.coordinates,name:f.properties.name||v,k:f.properties.osm_key,v:f.properties.osm_value,near:f.properties.city||f.properties.district||f.properties.county||''}))),
+   getJ(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=10&viewbox=34.1,33.5,35.95,29.4&bounded=1&accept-language=he&q=${encodeURIComponent(v)}`).then(j=>j.map(x=>({ll:[+x.lon,+x.lat],name:x.name||v,k:x.category,v:x.type,near:(x.display_name||'').split(',')[1]?.trim()||''})))]);
+  for(const x of R)if(x.status==='fulfilled'){up=1;for(const o of x.value){const kind=PK(o.k,o.v),n=nq(o.name),t=nq(v),road=/כביש|תחנה/.test(kind)||/^צומת|^מחלף/.test(n);
+   const sc=(n===t?0:n.includes(t)?1:t.split(' ').every(w=>n.includes(w))?2:4)+(road&&!/צומת|מחלף|כביש|רחוב|תחנ/.test(q)?3:0)+Math.min(2,hav(c,o.ll)/60000);
+   const d=out.find(y=>hav(y.ll,o.ll)<150&&nq(y.name)===n);if(d)d.score=Math.min(d.score,sc);else out.push({...o,kind,score:sc,road})}}}
+ if(!up)throw Error('שירות חיפוש המקומות לא זמין כרגע. בחרו את הנקודה במפה.');
+ return out.sort((a,b)=>a.score-b.score).slice(0,5)}
 async function geocode(q){
- const c=map.getCenter();
- const tries=[async()=>{const j=await getJ(`https://photon.komoot.io/api/?limit=1&bbox=34.1,29.4,35.95,33.5&lat=${c.lat.toFixed(1)}&lon=${c.lng.toFixed(1)}&q=${encodeURIComponent(q)}`);const f=j.features[0];return f&&{ll:f.geometry.coordinates,name:f.properties.name||q}},
- async()=>{const j=await getJ(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&viewbox=34.1,33.5,35.95,29.4&bounded=1&accept-language=he&q=${encodeURIComponent(q)}`);return j[0]&&{ll:[+j[0].lon,+j[0].lat],name:j[0].name||q}}];
- let up=0;for(const f of tries)try{const r=await f();up=1;if(r)return r}catch{}
- throw Error(up?`לא מצאתי את "${q}". בחרו את הנקודה במפה.`:'שירות חיפוש המקומות לא זמין כרגע. בחרו את הנקודה במפה.')}
+ const L=await search(q);if(!L.length)throw Error(`לא מצאתי את "${q}". בחרו את הנקודה במפה.`);
+ const good=L.filter(x=>x.score<1);if(good.length===1)return good[0];
+ const c=S.start,box=$('pickp');box.hidden=false;say('');$('ask').blur();if(innerWidth<800)size('');setTimeout(()=>{$('body').scrollTop=box.offsetTop-$('body').offsetTop-8},60);
+ box.innerHTML=`<b>איזה "${esc(q)}"?</b>`+L.map((x,i)=>`<button data-i="${i}">${esc(x.name)}<small>${esc([x.kind,x.near,c&&kmf(hav(c,x.ll))+' מהמוצא'].filter(Boolean).join(' · '))}</small></button>`).join('')+'<button data-i="-1">לא ברשימה, אבחר במפה</button>';
+ const show1=()=>{const b=new maplibregl.LngLatBounds;L.forEach(x=>b.extend(x.ll));map.fitBounds(b,{padding:70,maxZoom:15,duration:500})};show1();const ms=L.map((x,i)=>new maplibregl.Marker({element:pin('w',i+1)}).setLngLat(x.ll).addTo(map));
+ box.querySelectorAll('button').forEach((b,i)=>{if(i<L.length)b.prepend((i+1)+'. ')});
+ const i=await new Promise(ok=>box.querySelectorAll('button').forEach(b=>b.onclick=()=>ok(+b.dataset.i)));box.hidden=true;ms.forEach(m=>m.remove());
+ if(i<0)throw Error('בחרו את הנקודה עם הכפתור "במפה" ולחצו שוב "בנה מסלול בשטח".');return L[i]}
 async function getJ(u,o={}){const r=await fetch(u,{signal:AbortSignal.timeout(15000),...o});if(!r.ok)throw Error(r.status);return r.json()}
 
 /* ---------- trail data ---------- */
@@ -379,11 +402,11 @@ async function plan(){
  map.getSource('zones').setData(fc(zones.flatMap(z=>z.g.map(r=>line(r)))));
  const inside=d.elements.filter(e=>e.type==='area').map(e=>e.tags?.['name:he']||e.tags?.name||'שטח צבאי');
  const sn=snap(G,pts,S.dest?0:km*400);
- if(!sn)throw Error((S.dest?'אין רצף שבילי שטח שמחבר בין שתי הנקודות.':'לא מצאתי מספיק שבילי שטח ליד המוצא.')+' נסו: '+[!o.conn&&'להתיר קטעי כביש קצרים',o.avoid&&zones.length&&'לבדוק אם שטח צבאי חוסם את הדרך','להזיז את הנקודות או לשנות סוג פעילות'].filter(Boolean).join(', ')+'.');
+ if(!sn){$('road1').hidden=o.conn;throw Error((S.dest?'אין רצף שבילי שטח שמחבר בין שתי הנקודות.':'לא מצאתי מספיק שבילי שטח ליד המוצא.')+' נסו: '+[!o.conn&&'להתיר קטעי כביש קצרים',o.avoid&&zones.length&&'לבדוק אם שטח צבאי חוסם את הדרך','להזיז את הנקודות או לשנות סוג פעילות'].filter(Boolean).join(', ')+'.')}
  const out=[],over=(a,b)=>{const s=new Set(a.E);let l=0;for(const e of new Set(b.E))if(s.has(e))l+=G.E[e].l;return l/Math.max(1,b.len)};
  if(S.dest){
   const used=new Set;for(let k=0;k<4&&out.length<3;k++){const p=astar(G,sn[0].n,sn[1].n,used,2);if(!p)break;const r=finish(G,p.N,p.E,zones);p.E.forEach(e=>used.add(e));if(!out.length||(out.every(q=>over(q,r)<.75)&&r.len<out[0].len*2))out.push(r);await tick()}
-  if(!out.length)throw Error('אין מעבר חוקי בין הנקודות בכיוון הזה. נסו להזיז אחת מהן.')
+  if(!out.length){$('road1').hidden=o.conn;throw Error('אין מעבר חוקי בין הנקודות בכיוון הזה. נסו להזיז אחת מהן.')}
  }else{
   const L=km*1000,s=sn[0].n,comp=G.C[s],cand=[],cs=Math.cos(S.start[1]*rad),nodes=[];G.C.forEach((k,i)=>{if(k===comp)nodes.push(i)});
   const near=(x,y)=>{let b=-1,m=Infinity;for(const i of nodes){const q=G.P[i],v=((q[0]-x)*cs)**2+(q[1]-y)**2;if(v<m){m=v;b=i}}return b};
@@ -419,7 +442,7 @@ function show(i,fit){
  $('warns').innerHTML=w.map(x=>`<li>${esc(x)}</li>`).join('');
  map.getSource('route').setData(fc([line(r.c)]));map.getSource('road').setData(fc((r.road||[]).map(c=>line(c))));
  map.getSource('alts').setData(fc(S.alts.filter((_,k)=>k!==i).map(a=>line(a.c))));map.getSource('snap').setData(fc((r.gaps||[]).filter(g=>g.d>20).map(g=>line(g.c))));
- prof();if(fit){if(innerWidth<800)size('');map.resize();const b=new maplibregl.LngLatBounds;r.c.forEach(p=>b.extend(p));map.fitBounds(b,{padding:innerWidth<800?{top:45,bottom:45,left:55,right:85}:60,pitch:map.getPitch(),duration:700});$('body').scrollTop=0}
+ prof();if(fit){if(innerWidth<800)size('peek');document.activeElement?.blur?.();scrollTo(0,0);map.resize();for(const l of['alts','snap','rc','route','road'])map.moveLayer(l);const b=new maplibregl.LngLatBounds;r.c.forEach(p=>b.extend(p));map.fitBounds(b,{padding:innerWidth<800?{top:45,bottom:45,left:55,right:85}:60,pitch:0,bearing:0,maxZoom:16,duration:700});mark('s',null);mark('d',null);mark('rs',r.c[0],'t','התחלה');if(hav(r.c[0],r.c.at(-1))>40)mark('re',r.c.at(-1),'t b','סיום');else mark('re',null);if(innerWidth<800)setTimeout(()=>{$('body').scrollTop=$('res').offsetTop-$('body').offsetTop},50)}
  try{localStorage.setItem('offroad-last',JSON.stringify({c:r.c,z:r.z,mode:r.mode}))}catch{}}
 function prof(at){
  const r=cur(),s=$('prof');if(!r)return;const W=s.clientWidth||340,H=96;s.setAttribute('viewBox',`0 0 ${W} ${H}`);
@@ -441,21 +464,24 @@ function frame(snapTo){const r=F.r,w=Math.min(200,r.len/12),c=avg(r,F.d,w);let w
 function loop(t){if(!F)return;F.dt=Math.min(.1,(t-F.t)/1000||0);F.t=t;
  if(F.play){if(F.orbit)F.b=(F.b+F.dt*18)%360;else{F.d+=F.dt*F.v*Math.max(90,F.r.len/110);if(F.d>=F.r.len){F.d=F.r.len;F.play=false;$('fp').textContent='מההתחלה'}}frame()}
  F.raf=requestAnimationFrame(loop)}
-function startFly(){const r=cur();if(!r)return;F={r,d:0,b:0,z:14.6,v:1,play:true,orbit:false,dt:0,t:performance.now(),was:!!map.getTerrain()};
+function startFly(){const r=cur();if(!r)return;endLive();F={r,d:0,b:0,z:14.6,v:1,play:true,orbit:false,dt:0,t:performance.now(),was:!!map.getTerrain(),lay:S.layer};setLayer('sat');
  document.body.classList.add('flying');$('fly').hidden=false;$('fp').textContent='השהה';$('fv').textContent='מהירות ×1';$('fo').setAttribute('aria-pressed',false);map.resize();set3(true);frame(true);F.raf=requestAnimationFrame(loop)}
 $('flyb').onclick=startFly;window.__fly=()=>F;
 $('fp').onclick=()=>{if(F.d>=F.r.len&&!F.orbit){F.d=0;frame(true);F.play=true}else F.play=!F.play;$('fp').textContent=F.play?'השהה':'המשך'};
 $('fv').onclick=()=>{F.v=F.v===1?2:F.v===2?4:F.v===4?.5:1;$('fv').textContent='מהירות ×'+F.v};
 $('fo').onclick=()=>{F.orbit=!F.orbit;F.play=true;$('fp').textContent='השהה';$('fo').setAttribute('aria-pressed',F.orbit)};
 $('fs').oninput=()=>{F.d=$('fs').value/1000*F.r.len;frame(true);if(!F.play)$('fp').textContent='המשך'};
-$('fx').onclick=()=>{cancelAnimationFrame(F.raf);const was=F.was;F=null;document.body.classList.remove('flying');$('fly').hidden=true;mark('f',null);set3(was);map.jumpTo({pitch:was?60:0,bearing:0});show(S.cur,true)};
+$('fx').onclick=()=>{cancelAnimationFrame(F.raf);const was=F.was,wl=F.lay;F=null;setLayer(wl);document.body.classList.remove('flying');$('fly').hidden=true;mark('f',null);set3(was);map.jumpTo({pitch:was?60:0,bearing:0});show(S.cur,true)};
 
 /* ---------- GPX ---------- */
 function gpxText(r){const n='מסלול שטח '+(r.len/1000).toFixed(1)+' ק"מ';
  return`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Offroad Navigator" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${esc(n)}</name><copyright author="OpenStreetMap contributors"><license>https://www.openstreetmap.org/copyright</license></copyright></metadata>\n`+
  S.wpts.map(w=>`<wpt lat="${w.ll[1].toFixed(6)}" lon="${w.ll[0].toFixed(6)}"><name>${esc(w.name)}</name></wpt>\n`).join('')+
  `<trk><name>${esc(n)}</name><trkseg>\n`+r.c.map((p,i)=>`<trkpt lat="${p[1].toFixed(6)}" lon="${p[0].toFixed(6)}">${r.z?`<ele>${r.z[i].toFixed(1)}</ele>`:''}</trkpt>`).join('\n')+'\n</trkseg></trk>\n</gpx>\n'}
-$('gpx').onclick=()=>{const r=cur(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([gpxText(r)],{type:'application/gpx+xml'}));a.download=`offroad-${(r.len/1000).toFixed(1)}km.gpx`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);say('קובץ ה-GPX הורד.')};
+$('see').onclick=()=>show(S.cur,true);
+$('gpx').onclick=async()=>{const r=cur(),n=`offroad-${(r.len/1000).toFixed(1)}km.gpx`,x=gpxText(r);
+ if(matchMedia('(pointer:coarse)').matches)for(const t of['application/gpx+xml','application/octet-stream']){const f=new File([x],n,{type:t});if(navigator.canShare?.({files:[f]}))try{await navigator.share({files:[f],title:n});say('בחרו "שמירה בקבצים" או אפליקציית ניווט.');return}catch(e){if(e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'application/gpx+xml'}));a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);say('קובץ ה-GPX ירד לתיקיית ההורדות.')};
 const fromPts=(c,z,mode)=>{const cum=[0];for(let i=1;i<c.length;i++)cum.push(cum[i-1]+hav(c[i-1],c[i]));return{c,cum,z,len:cum.at(-1),road:[],rl:0,rep:0,mode,...climb(z)}};
 $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=new DOMParser().parseFromString(await f.text(),'text/xml');let q=[...x.getElementsByTagNameNS('*','trkpt')];if(!q.length)q=[...x.getElementsByTagNameNS('*','rtept')];
   const num=p=>[+p.getAttribute('lon'),+p.getAttribute('lat')],ok=p=>p.every(Number.isFinite)&&Math.abs(p[1])<=90&&Math.abs(p[0])<=180;q=q.filter(p=>ok(num(p)));if(q.length<2)throw 0;
@@ -473,23 +499,39 @@ const drawPoi=els=>{ov.m.forEach(m=>m.remove());ov.m=[];
  for(const e of els){const t=e.tags||{},ll=e.center?[e.center.lon,e.center.lat]:[e.lon,e.lat];if(!Number.isFinite(ll[0]))continue;const[n,c,i]=kind(t),name=t['name:he']||t.name||n,b=document.createElement('button');b.className='poi';b.style.background=c;b.innerHTML=`<svg viewBox="0 0 24 24">${I[i]}</svg>`;
   b.onclick=ev=>{ev.stopPropagation();const x=document.createElement('div'),h=document.createElement('b'),p=document.createElement('p'),g=document.createElement('button');h.textContent=name;p.textContent=name===n?'':n;g.className='go';g.textContent='קבע כיעד';x.append(h,p,g);const pop=new maplibregl.Popup({closeButton:false,offset:16}).setLngLat(ll).setDOMContent(x).addTo(map);g.onclick=()=>{setDest(ll,name);pop.remove();say('היעד: '+name)}};
   ov.m.push(new maplibregl.Marker({element:b}).setLngLat(ll).addTo(map));b.setAttribute('aria-label',name)}};
+const ovs=t=>{$('ovs').textContent=t};
 async function loadOv(){
- if(!ov.on||F||$('send').disabled)return;if(map.getZoom()<12){say('התקרבו במפה כדי לראות שבילים ואתרים.');return}
+ if(!ov.on||F||$('send').disabled)return;if(map.getZoom()<12){ovs('התקרבו כדי לטעון שבילים');return}
  const v=map.getBounds(),w=[v.getSouth(),v.getWest(),v.getNorth(),v.getEast()];if(ov.bb&&ov.bb.every((x,i)=>i<2?x<=w[i]:x>=w[i]))return;
- const dy=(w[2]-w[0])*.25,dx=(w[3]-w[1])*.25,bb=[w[0]-dy,w[1]-dx,w[2]+dy,w[3]+dx],b=bb.map(x=>x.toFixed(5)).join();ov.ab?.abort();const ab=ov.ab=new AbortController;say('טוען שבילים ואתרים…');
+ const dy=(w[2]-w[0])*.25,dx=(w[3]-w[1])*.25,bb=[w[0]-dy,w[1]-dx,w[2]+dy,w[3]+dx],b=bb.map(x=>x.toFixed(5)).join();ov.ab?.abort();const ab=ov.ab=new AbortController;ovs('טוען שבילים…');
  try{const d=await ovp(`[out:json][timeout:40];way[highway~"^(track|path|bridleway)$"](${b});out tags geom qt;(nwr[natural~"^(spring|cave_entrance|peak)$"](${b});nwr[tourism~"^(viewpoint|attraction|camp_site|picnic_site)$"](${b});nwr[historic](${b});node[man_made~"^(cistern|water_well)$"](${b});node[amenity=drinking_water](${b});node[barrier~"^(gate|lift_gate|swing_gate|block|jersey_barrier)$"](${b}););out tags center 250;`,ab.signal);
   if(!ov.on||ab!==ov.ab)return;ov.bb=bb;const C={red:'#d01414',blue:'#1457d9',green:'#118a2e',black:'#111',orange:'#e87400',purple:'#7a1fa2'},ways=d.elements.filter(e=>e.type==='way'&&e.geometry&&/^(track|path|bridleway)$/.test(e.tags?.highway||''));
   map.getSource('trails').setData(fc(ways.map(e=>{const c=C[e.tags.colour]||C[(e.tags['osmc:symbol']||'').split(':')[0]];return line(e.geometry.filter(Boolean).map(p=>[p.lon,p.lat]),{k:c?'marked':e.tags.highway==='track'?'track':'path',c:c||'#000'})})));
-  const pts=d.elements.filter(e=>!ways.includes(e));drawPoi(pts);say(`${ways.length} קטעי שביל ו-${pts.length} אתרים. הקישו על סמל לפרטים.`)}
- catch(e){if(e.name!=='AbortError'&&ab===ov.ab)say('שרתי השבילים לא עונים כרגע. המפה עצמה ממשיכה לעבוד; נסו שוב בעוד דקה.',1)}}
+  const pts=d.elements.filter(e=>!ways.includes(e));drawPoi(pts);ovs(`${ways.length} שבילים, ${pts.length} אתרים`)}
+ catch(e){if(e.name!=='AbortError'&&ab===ov.ab)ovs('שרת השבילים עמוס. כבו והדליקו שוב בעוד דקה.')}}
 map.on('moveend',()=>{if(ov.on&&!F&&watch===null){clearTimeout(ov.t);ov.t=setTimeout(loadOv,900)}});
 $('poi').onclick=async()=>{await ready;ov.on=!ov.on;$('poi').setAttribute('aria-pressed',ov.on);$('key2').hidden=!ov.on;if(ov.on)loadOv();else{ov.ab?.abort();ov.bb=null;drawPoi([]);map.getSource('trails').setData(fc([]))}};
+
+/* ---------- live position on real imagery ---------- */
+let lv=null;
+const endLive=()=>{if(!lv)return;navigator.geolocation.clearWatch(lv.id);const l=lv.lay;lv=null;$('live').setAttribute('aria-pressed',false);$('hud').hidden=true;mark('me',null);set3(false);setLayer(l);map.easeTo({pitch:0,bearing:0,duration:500})};
+$('live').onclick=async()=>{if(lv)return lv.follow?endLive():(lv.follow=true,lv.last&&map.jumpTo({center:lv.last}));
+ if(watch!==null)return say('הניווט החי כבר מציג את המיקום שלכם.');
+ if(!window.isSecureContext||!navigator.geolocation)return say('הדפדפן מאפשר מיקום רק מכתובת https.',1);
+ await ready;lv={lay:S.layer,follow:true,last:null};setLayer('sat');set3(true);if(innerWidth<800)size('small');$('live').setAttribute('aria-pressed',true);$('hud').hidden=false;$('hud').classList.remove('off');$('hud').textContent='מאתר מיקום…';
+ lv.id=navigator.geolocation.watchPosition(p=>{if(!lv)return;const c=p.coords,ll=[c.longitude,c.latitude],first=!lv.last;lv.last=ll;mk.me?mk.me.setLngLat(ll):mark('me',ll,'me');
+  $('hud').textContent=`דיוק ${Math.round(c.accuracy)} מ׳`+(c.altitude!=null?` · גובה ${Math.round(c.altitude)} מ׳`:'')+(c.speed>.5?` · ${Math.round(c.speed*3.6)} קמ"ש`:'');
+  if(lv.follow)map.jumpTo({center:ll,...(first&&{zoom:16,pitch:55}),...(c.speed>1&&c.heading!=null&&!isNaN(c.heading)&&{bearing:c.heading})});
+  /* the ground height arrives after the first frame, so settle the camera on it */
+  if(first){let n=0;const t=setInterval(()=>{if(!lv||!lv.follow||++n>16)return clearInterval(t);if(!map.isZooming()&&!map.isRotating())map.jumpTo({center:lv.last})},500)}},
+  e=>{if(!lv)return;if(e.code===1){endLive();say('אין הרשאת מיקום. אשרו אותה בהגדרות הדפדפן.',1)}else $('hud').textContent='אין קליטת GPS'},{enableHighAccuracy:true,maximumAge:1000})};
+map.on('dragstart',()=>{if(lv)lv.follow=false});
 
 /* ---------- live navigation ---------- */
 let watch=null,lock=null,trk=[],offN=0;
 function onPos(p){const ll=[p.coords.longitude,p.coords.latitude],r=cur(),h=$('hud');mk.me?mk.me.setLngLat(ll):mark('me',ll,'me');
  if(p.coords.accuracy<40&&(!trk.length||hav(trk.at(-1),ll)>5)){trk.push(ll);if(trk.length>1)map.getSource('track').setData(fc([line(trk)]))}
- map.easeTo({center:ll,zoom:Math.max(map.getZoom(),15),duration:600});
+ map.getTerrain()?map.jumpTo({center:ll,zoom:Math.max(map.getZoom(),15)}):map.easeTo({center:ll,zoom:Math.max(map.getZoom(),15),duration:600});
  const cs=Math.cos(ll[1]*rad),M=111320;let bd=Infinity,bk=0,bp=r.c[0];const prev=S.prog||0;
  for(let i=1;i<r.c.length;i++){const a=r.c[i-1],b=r.c[i],ax=(a[0]-ll[0])*cs*M,ay=(a[1]-ll[1])*M,dx=(b[0]-a[0])*cs*M,dy=(b[1]-a[1])*M,t=Math.min(1,Math.max(0,-(ax*dx+ay*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(ax+t*dx,ay+t*dy),k=r.cum[i-1]+t*(r.cum[i]-r.cum[i-1]),s=d+Math.min(60,Math.abs(k-prev)*.03);
   if(s<bd){bd=s;bk=k;bp=[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])]}}
@@ -497,11 +539,12 @@ function onPos(p){const ll=[p.coords.longitude,p.coords.latitude],r=cur(),h=$('h
  if(offN===2)navigator.vibrate?.([300,150,300]);
  h.textContent=offN>1?`סטית ${kmf(d)} מהמסלול. חזרה באזימוט ${Math.round(bear(ll,bp))}°`:`נותרו ${kmf(r.len-bk)} · דיוק ${Math.round(p.coords.accuracy)} מ׳`}
 const endNav=()=>{navigator.geolocation.clearWatch(watch);watch=null;lock?.release?.();lock=null;$('nav').setAttribute('aria-pressed',false);$('nav').textContent='ניווט חי';$('hud').hidden=true;mark('me',null)};
-$('nav').onclick=async()=>{if(watch!==null)return endNav();try{await locate();trk=[];S.prog=0;offN=0;watch=navigator.geolocation.watchPosition(onPos,()=>{$('hud').hidden=false;$('hud').textContent='אין קליטת GPS'},{enableHighAccuracy:true,maximumAge:2000});$('nav').setAttribute('aria-pressed',true);$('nav').textContent='סיום ניווט';if(innerWidth<800)size('small');try{lock=await navigator.wakeLock?.request('screen')}catch{}}catch(e){say(e.message,1)}};
+$('nav').onclick=async()=>{if(watch!==null)return endNav();endLive();try{await locate();trk=[];S.prog=0;offN=0;watch=navigator.geolocation.watchPosition(onPos,()=>{$('hud').hidden=false;$('hud').textContent='אין קליטת GPS'},{enableHighAccuracy:true,maximumAge:2000});$('nav').setAttribute('aria-pressed',true);$('nav').textContent='סיום ניווט';if(innerWidth<800)size('small');try{lock=await navigator.wakeLock?.request('screen')}catch{}}catch(e){say(e.message,1)}};
 
 /* ---------- run ---------- */
 $('stop').onclick=()=>job?.abort();
-$('send').onclick=async()=>{const t=$('ask').value.trim();$('send').disabled=true;ov.ab?.abort();if(S.pick)setPick(S.pick);await ready;
+$('road1').onclick=()=>{$('conn').checked=true;$('send').click()};
+$('send').onclick=async()=>{const t=$('ask').value.trim();$('send').disabled=true;$('road1').hidden=true;ov.ab?.abort();if(S.pick)setPick(S.pick);await ready;
  try{if(t&&t!==S.last){let q;const key=$('key').value.trim();say('קורא את הבקשה…');
    if(key)try{q=await askClaude(t,key)}catch{q=parseText(t);$('key').value='';say('החיבור ל-Claude נכשל, ממשיך עם הפענוח המקומי.')}else q=parseText(t);
    S.dir=null;if(['foot','mtb','car'].includes(q.mode))setMode(q.mode);if(q.km>0)$('km').value=q.km;if(['easy','mid','hard'].includes(q.difficulty))$('dif').value=q.difficulty;if(q.direction)S.dir=q.direction;
@@ -511,7 +554,7 @@ $('send').onclick=async()=>{const t=$('ask').value.trim();$('send').disabled=tru
    S.last=t}
   if(!S.start)await useGps();
   await plan()}
- catch(e){console.warn(e);say(e.name==='AbortError'?'עצרתי.':e instanceof TypeError||!/[א-ת]/.test(e.message)?'משהו השתבש בחישוב. נסו שוב או בחרו אזור קטן יותר.':e.message,1)}
+ catch(e){console.warn(e);$('res').hidden=true;S.alts=[];for(const l of['route','road','alts','snap'])map.getSource(l).setData(fc([]));mark('rs',null);mark('re',null);if(S.start)mark('s',S.start,'t','מוצא');if(S.dest)mark('d',S.dest,'t b','יעד');if(innerWidth<800)size('');$('body').scrollTop=0;say(e.name==='AbortError'?'עצרתי.':e instanceof TypeError||!/[א-ת]/.test(e.message)?'משהו השתבש בחישוב. נסו שוב או בחרו אזור קטן יותר.':e.message,1)}
  $('send').disabled=false;$('stop').hidden=true;if(ov.on&&!ov.bb)setTimeout(loadOv,3000)};
 window.__t={parseText,S,setStart,setDest,gpxText,cur};
 ready.then(()=>{try{const l=JSON.parse(localStorage.getItem('offroad-last'));if(l?.c?.length>1){S.alts=[fromPts(l.c,l.z,l.mode)];show(0,true);say('טענתי את המסלול האחרון שלכם.')}}catch{}});
