@@ -1,6 +1,8 @@
 """Cut an OpenStreetMap extract into small JSON tiles for the navigator. Usage: build_data.py in.osm.pbf outdir"""
 import sys, os, json, math, re, collections
 import osmium
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import search_index as SI
 SRC, OUT = sys.argv[1], sys.argv[2]
 STEP = 0.1
 TRAIL = {'track','path','footway','bridleway','cycleway','steps','unclassified','service'}
@@ -37,16 +39,18 @@ def add_poi(t, la, lo): poi[tile(la, lo)].append([E6(la), E6(lo), {k: t[k] for k
 class H(osmium.SimpleHandler):
     def node(self, n):
         if not len(n.tags): return
-        t = dict(n.tags)
+        t = dict(n.tags); SI.thing(t, n.location.lat, n.location.lon)
         if 'barrier' in t or is_poi(t): add_poi(t, n.location.lat, n.location.lon)
     def way(self, w):
         t = dict(w.tags)
         if not t: return
-        h = t.get('highway'); b = t.get('barrier') in ('fence','wall','border')
-        if not (h in TRAIL or h in ROAD or b or is_poi(t)): return
+        h = t.get('highway'); b = t.get('barrier') in ('fence','wall','border'); want = SI.wants(t) or (h and 'name' in t)
+        if not (want or h in TRAIL or h in ROAD or b or is_poi(t)): return
         try: pts = [(E6(n.lat), E6(n.lon)) for n in w.nodes]
         except osmium.InvalidLocationError: rep['dropped: missing node'] += 1; return
         if len(pts) < 2: return
+        if want: SI.way(t, pts)
+        if not (h in TRAIL or h in ROAD or b or is_poi(t)): return
         if h in TRAIL or h in ROAD:
             if h == 'footway' and t.get('footway') in ('sidewalk','crossing'): return
             if h == 'service' and t.get('service') in ('parking_aisle','driveway'): return
@@ -64,6 +68,9 @@ class H(osmium.SimpleHandler):
         else: add_poi(t, sum(p[0] for p in pts) / len(pts) / 1e6, sum(p[1] for p in pts) / len(pts) / 1e6)
     def area(self, a):
         t = dict(a.tags)
+        if SI.is_town(t): SI.town(t, [[(n.lat, n.lon) for n in o] for o in a.outer_rings()])
+        elif not a.from_way() and SI.wants(t):
+            q = [(n.lat, n.lon) for o in a.outer_rings() for n in o]; SI.thing(t, sum(x[0] for x in q) / len(q), sum(x[1] for x in q) / len(q))
         z = {'Area A': 'A', 'Area B': 'B'}.get(t.get('name:en')) if t.get('boundary') == 'administrative' else None
         if z:
             for o in a.outer_rings(): ab.append([z, [flat([(E6(n.lat), E6(n.lon)) for n in x]) for x in [o, *a.inner_rings(o)]]])
@@ -99,6 +106,7 @@ dump('zones', zones); dump('ab', ab); dump('barrier', [flat(bar[i][1]) for i in 
 rep['separation barrier ways'] = len(sec); rep['area A parts'] = sum(x[0] == 'A' for x in ab); rep['area B parts'] = sum(x[0] == 'B' for x in ab)
 ts = osmium.io.Reader(SRC).header().get('osmosis_replication_timestamp') or ''
 dump('index', {'step': STEP, 'date': ts[:10], 'tiles': keys, 'roads': [k for k in keys if road[k]['w']]})
+rep.update(SI.write(OUT))
 dump('report', {'counts': rep, 'zones': len(zones), 'named_barriers': named.most_common(80), 'area_relations': areas[:40]})
 print(dict(rep), 'zones', len(zones), 'tiles', len(keys))
 if '--check' in sys.argv: assert rep['way track'] > 10000 and len(keys) > 200 and len(sec) > 40 and rep['area A parts'] and rep['area B parts'], 'extract looks incomplete'
