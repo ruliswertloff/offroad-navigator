@@ -6,7 +6,7 @@ import search_index as SI
 SRC, OUT = sys.argv[1], sys.argv[2]
 STEP = 0.1
 TRAIL = {'track','path','footway','bridleway','cycleway','steps','unclassified','service'}
-ROAD = {'residential','living_street','tertiary','secondary','primary','road'}
+ROAD = {'residential','living_street','tertiary','secondary','primary','road','trunk','trunk_link','primary_link','secondary_link','tertiary_link'}
 KEEP = ['highway','surface','tracktype','smoothness','access','foot','bicycle','motor_vehicle','motorcar','vehicle','oneway','colour','osmc:symbol','sac_scale','mtb:scale','trail_visibility']
 MIL = {'danger_area','range','training_area','minefield','base','barracks'}
 PKEEP = ['name','name:he','natural','tourism','historic','amenity','man_made','barrier','access','locked']
@@ -107,6 +107,8 @@ dump('zones', zones); dump('ab', ab); dump('barrier', [flat(bar[i][1]) for i in 
 rep['separation barrier ways'] = len(sec); rep['area A parts'] = sum(x[0] == 'A' for x in ab); rep['area B parts'] = sum(x[0] == 'B' for x in ab)
 ts = osmium.io.Reader(SRC).header().get('osmosis_replication_timestamp') or ''
 dump('index', {'step': STEP, 'date': ts[:10], 'tiles': keys, 'roads': [k for k in keys if road[k]['w']]})
+import net
+rep.update(net.write(OUT))
 for a in sys.argv[3:]:
     if a.startswith('--biz=') and os.path.exists(a[6:]): SI.biz(a[6:])
 rep.update(SI.write(OUT))
