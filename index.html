@@ -465,13 +465,13 @@ function build(d,o,elev,zones,fen){
  const U=A.map(()=>[]);A.forEach((x,a)=>x.forEach(([b])=>{U[a].push(b);U[b].push(a)}));
  for(let s=0;s<P.length;s++){if(C[s]>=0)continue;const k=len.length;let L=0;const st=[s];C[s]=k;while(st.length){const a=st.pop();for(const e of A[a])L+=E[e[2]].l/2;for(const b of U[a])if(C[b]<0){C[b]=k;st.push(b)}}len.push(L)}
  return{P,Z,A,E,C,len}}
-function astar(G,s,t,used,pen){
+function astar(G,s,t,used,pen,usedN){
  const n=G.P.length,D=new Float64Array(n).fill(Infinity),prev=new Int32Array(n).fill(-1),pe=new Int32Array(n).fill(-1),done=new Uint8Array(n),H=[],T=G.P[t];
  const push=(k,v)=>{let i=H.length;H.push([k,v]);while(i){const p=(i-1)>>1;if(H[p][0]<=k)break;H[i]=H[p];i=p}H[i]=[k,v]};
  const pop=()=>{const r=H[0],x=H.pop();if(H.length){let i=0;for(;;){let c=2*i+1;if(c>=H.length)break;if(c+1<H.length&&H[c+1][0]<H[c][0])c++;if(H[c][0]>=x[0])break;H[i]=H[c];i=c}H[i]=x}return r};
  D[s]=0;push(0,s);
  while(H.length){const v=pop()[1];if(v===t)break;if(done[v])continue;done[v]=1;
-  for(const[b,c,e]of G.A[v]){const d=D[v]+c*(used&&used.has(e)?pen:1);if(d<D[b]){D[b]=d;prev[b]=v;pe[b]=e;push(d+.8*hav(G.P[b],T),b)}}}
+  for(const[b,c,e]of G.A[v]){const d=D[v]+c*(used&&used.has(e)?pen:1)+(usedN&&b!==t&&usedN.has(b)?350:0);if(d<D[b]){D[b]=d;prev[b]=v;pe[b]=e;push(d+.8*hav(G.P[b],T),b)}}}
  if(s!==t&&prev[t]<0)return null;const N=[t],Es=[];for(let v=t;v!==s;v=prev[v]){Es.push(pe[v]);N.push(prev[v])}return{N:N.reverse(),E:Es.reverse()}}
 const SNAP=1500;
 function snap(G,pts,minLen){
@@ -511,20 +511,33 @@ async function local(conn){
   const used=new Set;for(let k=0;k<4&&out.length<3;k++){const p=astar(G,sn[0].n,sn[1].n,used,2);if(!p)break;const r=finish(G,p.N,p.E,zones);p.E.forEach(e=>used.add(e));if(!out.length||(out.every(q=>over(q,r)<.75)&&r.len<out[0].len*2))out.push(r);await tick()}
   if(!out.length)throw NP('אין מעבר חוקי בין הנקודות בכיוון הזה. נסו להזיז אחת מהן.');
  }else{
-  const L=km*1000,s=sn[0].n,comp=G.C[s],cand=[],cs=Math.cos(S.start[1]*rad),nodes=[];G.C.forEach((k,i)=>{if(k===comp)nodes.push(i)});
+  const L=km*1000,s=sn[0].n,comp=G.C[s],cand=[],back=[],cs=Math.cos(S.start[1]*rad),nodes=[];G.C.forEach((k,i)=>{if(k===comp)nodes.push(i)});{const c=coreNodes(G,nodes);if(c.length>20){nodes.length=0;for(const v of c)nodes.push(v)}}
   const near=(x,y)=>{let b=-1,m=Infinity;for(const i of nodes){const q=G.P[i],v=((q[0]-x)*cs)**2+(q[1]-y)**2;if(v<m){m=v;b=i}}return b};
   const off=(b,r)=>{const p=G.P[s];return near(p[0]+Math.sin(b*rad)*r/111320/cs,p[1]+Math.cos(b*rad)*r/111320)};
   const base={'צפון':0,'מזרח':90,'דרום':180,'מערב':270}[S.dir],bs=base===undefined?[0,45,90,135,180,225,270,315]:[-40,-20,0,20,40].map(v=>base+v);
-  for(const b of bs){for(const f of[.16,.22,.28]){if(sig.aborted)throw Error('עצרתי.');const u=off(b-32,L*f),v=off(b+32,L*f);if(u===s||v===s||u===v)continue;
-    const used=new Set;let N=[s],E=[],at=s,ok=true;for(const t of[u,v,s]){const p=astar(G,at,t,used,4);if(!p){ok=false;break}p.E.forEach(e=>used.add(e));N=N.concat(p.N.slice(1));E=E.concat(p.E);at=t}
+  for(const b of bs){for(const f of[.16,.22,.28,.34]){if(sig.aborted)throw Error('עצרתי.');const u=off(b-32,L*f),v=off(b+32,L*f);if(u===s||v===s||u===v)continue;
+    const used=new Set,usedN=new Set;let N=[s],E=[],at=s,ok=true;for(const t of[u,v,s]){const p=astar(G,at,t,used,6,usedN);if(!p){ok=false;break}p.E.forEach(e=>used.add(e));p.N.forEach(n=>usedN.add(n));N=N.concat(p.N.slice(1));E=E.concat(p.E);at=t}
     if(!ok)continue;
-    for(let i=1;i<E.length;){if(E[i]===E[i-1]){E.splice(i-1,2);N.splice(i,2);i=Math.max(1,i-1)}else i++} /* cut dead-end spurs */
-    if(E.length<3)continue;const r=finish(G,N,E,zones);r.score=Math.abs(r.len-L)/L+1.2*r.rep/r.len+2*r.rl/r.len-.25*r.mk/r.len;cand.push(r)}await tick()}
+    const N0=N.slice(),E0=E.slice();prune(G,N,E,Math.max(1000,L*.25));
+    if(E.length<3||hav(G.P[s],G.P[N[N.length>>1]])<200){if(E0.length>=3){const r=finish(G,N0,E0,zones);r.score=9+Math.abs(r.len-L)/L+2.2*r.rep/r.len;back.push(r)}continue}
+    if(E.length<3)continue;const r=finish(G,N,E,zones);r.score=Math.abs(r.len-L)/L+2.2*r.rep/r.len+Math.min(.3,.03*revisits(N))+2*r.rl/r.len-.25*r.mk/r.len;cand.push(r)}await tick()}
+  if(!cand.length)cand.push(...back);
   if(S.want.size)try{await loadStops();for(const r of cand)for(const k of S.want){const b=nearLine(r,ST[k].k,700).reduce((m,p)=>Math.max(m,rateStop(p,r,.5,k)),-1);r.score-=b>-.9?.15+.12*Math.max(0,b):0}}catch{}
-  cand.sort((a,b)=>a.score-b.score);for(const r of cand)if(out.length<3&&out.every(q=>over(q,r)<.6))out.push(r);
+  cand.sort((a,b)=>a.score-b.score);for(const r of cand)if(out.length<3&&out.every(q=>over(q,r)<.6)&&(!out.length||r.score<=out[0].score+.35))out.push(r);
   if(!out.length)throw NP('לא נמצא מסלול מעגלי מכאן. נסו אורך אחר או נקודת מוצא קרובה לשבילים.')}
  for(const r of out){r.gaps=sn.map((x,i)=>({d:x.d,c:[pts[i],G.P[x.n]]}));r.inside=inside;r.fi=r.c.flatMap((p,i)=>i&&fen.oth(r.c[i-1],p)?[i]:[]);r.fences=r.fi.length;r.near=fen.all.some(g=>g.some(q=>Math.abs(q[1]-r.c[0][1])<.6&&r.c.some((p,i)=>i%8===0&&Math.abs(p[1]-q[1])<.006&&Math.abs(p[0]-q[0])<.007)));r.own=!!d.own;r.miss=d.miss;r.mode=o.mode;r.suv=o.suv;r.target=S.dest?0:km*1000}
  return out}
+/* nodes from which one can go on without coming back the same way (not on dead-end branches) */
+function coreNodes(G,nodes){const n=G.P.length,adj=Array.from({length:n},()=>[]),seen=new Set;G.A.forEach((x,a)=>x.forEach(([b,,e])=>{if(seen.has(e))return;seen.add(e);adj[a].push([b,e]);adj[b].push([a,e])}));
+ const tin=new Int32Array(n).fill(-1),low=new Int32Array(n),br=new Set;let t=0;
+ for(const r of nodes){if(tin[r]>=0)continue;const st=[[r,-1,0]];tin[r]=low[r]=t++;
+  while(st.length){const f=st[st.length-1],v=f[0];if(f[2]<adj[v].length){const[w,e]=adj[v][f[2]++];if(e===f[1])continue;if(tin[w]<0){tin[w]=low[w]=t++;st.push([w,e,0])}else low[v]=Math.min(low[v],tin[w])}
+   else{st.pop();if(st.length){const p=st[st.length-1][0];low[p]=Math.min(low[p],low[v]);if(low[v]>tin[p])br.add(f[1])}}}}
+ return nodes.filter(v=>adj[v].some(([,e])=>!br.has(e)))}
+/* cut out small circles and out-and-back spurs: wherever the route comes back to a node soon after, skip what lies between */
+function prune(G,N,E,lim){for(let again=true;again;){again=false;const cum=[0];for(let k=0;k<E.length;k++)cum.push(cum[k]+G.E[E[k]].l);const last=new Map;
+ for(let j=0;j<N.length;j++){const n=N[j],i=last.get(n);if(i!==undefined&&!(i===0&&j===N.length-1)&&cum[j]-cum[i]<lim){N.splice(i+1,j-i);E.splice(i,j-i);again=true;break}last.set(n,j)}}}
+const revisits=N=>{const s=new Set;let k=0;for(let j=1;j<N.length-1;j++){if(s.has(N[j]))k++;s.add(N[j])}return k};
 const NP=t=>Object.assign(Error(t),{np:1});
 
 /* ---------- long trips: one network for the whole country ---------- */
