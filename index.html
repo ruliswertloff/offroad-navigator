@@ -519,7 +519,7 @@ async function local(conn){
     const used=new Set,usedN=new Set;let N=[s],E=[],at=s,ok=true;for(const t of[u,v,s]){const p=astar(G,at,t,used,6,usedN);if(!p){ok=false;break}p.E.forEach(e=>used.add(e));p.N.forEach(n=>usedN.add(n));N=N.concat(p.N.slice(1));E=E.concat(p.E);at=t}
     if(!ok)continue;
     const N0=N.slice(),E0=E.slice();prune(G,N,E,Math.max(1000,L*.25));
-    if(E.length<3||hav(G.P[s],G.P[N[N.length>>1]])<200){if(E0.length>=3){const r=finish(G,N0,E0,zones);r.score=9+Math.abs(r.len-L)/L+2.2*r.rep/r.len;back.push(r)}continue}
+    if(E.length<3||hav(G.P[s],G.P[N[N.length>>1]])<200){if(E0.length>=3){const r=finish(G,N0,E0,zones);r.score=9+Math.abs(r.len-L)/L+2.2*r.rep/r.len;r.back=true;back.push(r)}continue}
     if(E.length<3)continue;const r=finish(G,N,E,zones);r.score=Math.abs(r.len-L)/L+2.2*r.rep/r.len+Math.min(.3,.03*revisits(N))+2*r.rl/r.len-.25*r.mk/r.len;cand.push(r)}await tick()}
   if(!cand.length)cand.push(...back);
   if(S.want.size)try{await loadStops();for(const r of cand)for(const k of S.want){const b=nearLine(r,ST[k].k,700).reduce((m,p)=>Math.max(m,rateStop(p,r,.5,k)),-1);r.score-=b>-.9?.15+.12*Math.max(0,b):0}}catch{}
@@ -624,6 +624,8 @@ async function plan(){
   if(!want&&(err||gap(out[0])>300))try{const b=await local(true);if(err){out=b;note=' לא היה רצף בשטח, אז הוספתי קטעי כביש (בצהוב).'}else if(gap(b[0])<gap(out[0])-200){out=[...b.slice(0,2),...out].slice(0,3);note=' הראשון מתחיל קרוב יותר אליכם, עם קטעי כביש (בצהוב).'}}catch(e){if(!e.np)throw e;if(err)err=e}
   if(!out&&S.dest&&S.mode==='car')try{out=await longPlan();note=' נדרשה עקיפה ארוכה יותר, עם קטעי כביש (בצהוב).'}catch(e){if(/עצרתי/.test(e.message))throw e}
   if(!out){if(S.suv&&S.mode==='car')err.message+=' ייתכן שהדרכים קשות מדי ל-SUV; אפשר לנסות "רכב 4×4".';throw err}}
+ /* an out-and-back only when no real loop was found at all */
+ if(out.some(r=>!r.back))out=out.filter(r=>!r.back);
  await addStops(out);
  if(S.want.size&&out[0].nostop.length){const v=await viaStop(out);if(v){await addStops([v]);if(v.nostop.length<out[0].nostop.length){out=[v,...out].slice(0,3);note+=' הראשון עובר דרך מקום עצירה מתאים.'}}}
  if(S.want.size){const v=r=>r.nostop.length*.4+(r.target?Math.abs(r.len-r.target)/r.target:0)+(gap(r)>300?.45:0);out.sort((a,b)=>v(a)-v(b))}
